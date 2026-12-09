@@ -1,0 +1,36 @@
+задание: 2.2.4
+проект: 221-command-time
+устройство: 2e8a:000a
+серийный номер: E66540F0A36E1D21
+порт: COM9
+начало: 2026-12-09T20:53:51
+   0.000 --> main_time_reset
+   0.000 <-- main_time_reset
+   0.000 <-- dbg read_line:167 got main_time_reset
+   0.000 <-- max reset
+   2.046 --> main_time_exec
+   2.046 <-- main_time_exec
+   2.046 <-- dbg read_line:167 got main_time_exec
+   2.046 <-- iteration avg 2.51 us, max 280 us
+   3.078 --> calc_pi
+   3.078 <-- calc_pi
+   3.078 <-- dbg read_line:167 got calc_pi
+   7.765 <-- pi: 3.14159165
+   7.765 <-- time: 4698 ms
+   9.203 --> main_time_exec
+   9.203 <-- main_time_exec
+   9.203 <-- dbg read_line:167 got main_time_exec
+   9.203 <-- iteration avg 5.64 us, max 4699069 us
+  14.296 --> main_time_exec
+  14.296 <-- main_time_exec
+  14.296 <-- dbg read_line:167 got main_time_exec
+  14.296 <-- iteration avg 2.64 us, max 4699069 us
+  15.312 --> main_time_reset
+  15.312 <-- main_time_reset
+  15.312 <-- dbg read_line:167 got main_time_reset
+  15.312 <-- max reset
+  16.343 --> main_time_exec
+  16.343 <-- main_time_exec
+  16.343 <-- dbg read_line:167 got main_time_exec
+  16.343 <-- iteration avg 2.59 us, max 291 us
+итог: отправлено команд 7, принято строк 22
