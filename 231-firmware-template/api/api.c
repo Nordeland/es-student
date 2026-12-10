@@ -9,21 +9,7 @@
 #include "pico/stdlib.h"
 #include "led-task.h"
 #include "button-task.h"
-
-const uint CALC_PI_TERMS = 1000000;
-volatile double pi_result;
-
-double calc_pi(uint terms)
-{
-    double sum = 0.0;
-    double sign = 1.0;
-    for (uint k = 0; k < terms; k++)
-    {
-        sum += sign / (2.0 * k + 1.0);
-        sign = -sign;
-    }
-    return sum * 4.0;
-}
+#include "pi-task.h"
 
 static bool parse_u32(const char *text, uint32_t *value)
 {
@@ -66,39 +52,6 @@ static void cmd_main_time_reset(const command_t *command)
     printf("max reset\n");
 }
 
-static void cmd_calc_pi(const command_t *command) 
-{
-    uint32_t terms = CALC_PI_TERMS;
-    
-    if (command->argc > 1)
-    {
-        printf("error: usage calc_pi [terms]\n");
-        return;
-    }
-    
-    if (command->argc == 1)
-    {
-        if (!parse_u32(command->argv[0], &terms))
-        {
-            printf("error: usage calc_pi [terms]\n");
-            return;
-        }
-    }
-    
-    if (terms == 0)
-    {
-        printf("error: terms must be greater than zero\n");
-        return;
-    }
-
-    uint64_t start_us = time_us_64();
-    pi_result = calc_pi(terms);
-    uint64_t spent_us = time_us_64() - start_us;
-
-    printf("pi: %.9f\n", pi_result);
-    printf("time: %llu ms\n", spent_us / 1000);
-}
-
 static void cmd_led_enable(const command_t *command) 
 { 
     led_task_set_state(LED_STATE_ON);
@@ -139,32 +92,82 @@ static void cmd_button(const command_t *command)
     printf("button: %s, presses %u\n", state_str, (unsigned)button_task_get_press_count());
 }
 
+static void cmd_pi_start(const command_t *command) 
+{
+    uint32_t terms = 1000000;
+    if (command->argc > 1) 
+    {
+        printf("error: usage pi_start [terms]\n");
+        return;
+    }
+    if (command->argc == 1) 
+    {
+        if (!parse_u32(command->argv[0], &terms)) 
+        {
+            printf("error: usage pi_start [terms]\n");
+            return;
+        }
+    }
+    if (terms == 0) 
+    {
+        printf("error: terms must be greater than 0\n");
+        return;
+    }
+
+    if (pi_task_start(terms)) 
+    {
+        printf("pi: started, %u terms\n", (unsigned)terms);
+    } 
+    else 
+    {
+        printf("error: pi is busy\n");
+    }
+}
+
+static void cmd_pi(const command_t *command) 
+{
+    pi_state_t state = pi_task_get_state();
+    if (state == PI_STATE_NOT_STARTED) 
+    {
+        printf("pi: not started\n");
+    } 
+    else if (state == PI_STATE_CALCULATING) 
+    {
+        printf("pi: running\n");
+    } 
+    else 
+    {
+        double val;
+        uint64_t time_ms;
+        pi_task_get_result(&val, &time_ms);
+        printf("pi: %.9f in %llu ms\n", val, time_ms);
+    }
+}
 
 static const api_command_t api_commands[] = {
     { "info", "device passport", cmd_info },
     { "uptime", "time since reset", cmd_uptime },
-    { "calc_pi", "calculate pi: calc_pi [terms]", cmd_calc_pi },
     { "main_time_exec", "superloop iteration: average and maximum", cmd_main_time_exec },
     { "main_time_reset", "reset maximum iteration", cmd_main_time_reset },
     { "led_enable", "turn led on", cmd_led_enable },            
     { "led_disable", "turn led off", cmd_led_disable },          
     { "led_blink", "make led blink", cmd_led_blink },            
     { "led_period", "set led period: led_period <ms>", cmd_led_period },
-      { "button", "button state and presses", cmd_button }
+    { "button", "button state and presses", cmd_button },
+    { "pi_start", "start pi calculation: pi_start [terms]", cmd_pi_start },
+    { "pi", "pi calculation result", cmd_pi }
 };
 
 static const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
 
 void api_handle(const command_t *command)
 {
-   
     if (command->truncated)
     {
         printf("error: command longer than 63 characters or 4 arguments.\n");
         return;
     }
 
-   
     if (strcmp(command->name, "help") == 0)
     {
         printf("help             list of commands\n");
@@ -175,7 +178,6 @@ void api_handle(const command_t *command)
         return;
     }
 
-   
     for (uint32_t i = 0; i < api_command_count; i++)
     {
         if (strcmp(command->name, api_commands[i].name) == 0)

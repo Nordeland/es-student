@@ -1,6 +1,7 @@
 #include "stdio-text-protocol.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdbool.h>
 #include "pico/stdlib.h"
 
 static char buffer[STDIO_TEXT_PROTOCOL_MAX_LINE + 1];
@@ -38,7 +39,11 @@ const command_t *stdio_text_protocol_handle(void)
         
         if (current_len == 0) return NULL;
 
+      
+        cmd.name = NULL;
         cmd.argc = 0;
+        cmd.truncated = false;
+        
         int i = 0;
         bool in_word = false;
 
@@ -54,25 +59,29 @@ const command_t *stdio_text_protocol_handle(void)
                 if (!in_word)
                 {
                     in_word = true;
-                    if (cmd.argc == 0)
+                    if (cmd.name == NULL)
                     {
+                        
                         cmd.name = &buffer[i];
-                    }
-                    else if (cmd.argc <= STDIO_TEXT_PROTOCOL_MAX_ARGS)
-                    {
-                        cmd.argv[cmd.argc - 1] = &buffer[i];
                     }
                     else
                     {
-                        cmd.truncated = true;
+                        if (cmd.argc < STDIO_TEXT_PROTOCOL_MAX_ARGS)
+                        {
+                            cmd.argv[cmd.argc] = &buffer[i];
+                        }
+                        else
+                        {
+                            cmd.truncated = true;
+                        }
+                        cmd.argc++;
                     }
-                    cmd.argc++;
                 }
             }
             i++;
         }
 
-        if (cmd.argc == 0) return NULL;
+        if (cmd.name == NULL) return NULL;
         return &cmd;
     }
 
