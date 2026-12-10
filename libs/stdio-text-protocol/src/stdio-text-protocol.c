@@ -1,4 +1,4 @@
-#include "stdio-text-protocol.h"
+#include <stdio-text-protocol/stdio-text-protocol.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>

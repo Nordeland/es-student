@@ -3,6 +3,7 @@
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
 #include "led-task.h"
+#include <systime/systime.h>
 
 #define BUTTON_PIN 15
 #define DEBOUNCE_US 20000
@@ -31,7 +32,7 @@ void button_task_handle(void)
 {
     
     bool pin_pressed = (gpio_get(BUTTON_PIN) == 0);
-    uint64_t now_us = time_us_64();
+    uint64_t now_us = systime_us();
 
     switch (state)
     {

@@ -1,13 +1,13 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
 #include "api.h"
-#include "stdio-text-protocol.h"
+#include <stdio-text-protocol/stdio-text-protocol.h>
 #include "led-task.h"
 #include "button-task.h"
 #include "pi-task.h"
-#include "profiling.h"
-#include "log.h"
-#include "device.h"
+#include <profiling/profiling.h>
+#include <logging/log.h>
+#include "firmware.h"
 
 typedef enum {
     STOPWATCH_LOOP,
@@ -30,7 +30,7 @@ int main()
     profiling_stopwatch_init(STOPWATCH_BUTTON, "button");
     profiling_stopwatch_init(STOPWATCH_PI, "pi");
 
-    LOG_INF("%s %s\n", DEVICE_NAME, FIRMWARE_VERSION);
+    LOG_INF("%s %s\n", FIRMWARE_NAME, FIRMWARE_VERSION);
 
     while (1)
     {
