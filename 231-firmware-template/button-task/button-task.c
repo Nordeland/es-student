@@ -5,8 +5,7 @@
 #include "led-task.h"
 
 #define BUTTON_PIN 15
-#define DEBOUNCE_MS 20
-#define DEBOUNCE_US (DEBOUNCE_MS * 1000)
+#define DEBOUNCE_US 20000
 
 typedef enum {
     BTN_RELEASED,
