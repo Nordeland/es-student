@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
 #include "api.h"
-#include "stdio_text_protocol.h"
+#include "stdio-text-protocol.h"
 #include "led.h"
 #include "profiling.h"
 

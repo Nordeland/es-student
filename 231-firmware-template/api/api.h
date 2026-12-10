@@ -1,15 +1,14 @@
 #pragma once
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdio-text-protocol.h"
 
-typedef struct {
+typedef void (*api_callback_t)(const command_t *command);
+
+typedef struct
+{
     const char *name;
     const char *help;
-    void (*handler)(int argc, char *argv[]);
-} command_t;
+    api_callback_t callback;
+} api_command_t;
 
-extern const command_t api_commands[];
-extern const int api_command_count;
-
-void api_handle(const command_t *cmd);
+void api_handle(const command_t *command);
