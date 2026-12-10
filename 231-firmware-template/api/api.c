@@ -8,6 +8,7 @@
 #include "profiling.h"
 #include "pico/stdlib.h"
 #include "led-task.h"
+#include "button-task.h"
 
 const uint CALC_PI_TERMS = 1000000;
 volatile double pi_result;
@@ -132,6 +133,12 @@ static void cmd_led_period(const command_t *command)
     print_led_state();
 }
 
+static void cmd_button(const command_t *command) 
+{
+    const char *state_str = button_task_is_pressed() ? "pressed" : "released";
+    printf("button: %s, presses %u\n", state_str, (unsigned)button_task_get_press_count());
+}
+
 
 static const api_command_t api_commands[] = {
     { "info", "device passport", cmd_info },
@@ -142,7 +149,8 @@ static const api_command_t api_commands[] = {
     { "led_enable", "turn led on", cmd_led_enable },            
     { "led_disable", "turn led off", cmd_led_disable },          
     { "led_blink", "make led blink", cmd_led_blink },            
-    { "led_period", "set led period: led_period <ms>", cmd_led_period }
+    { "led_period", "set led period: led_period <ms>", cmd_led_period },
+      { "button", "button state and presses", cmd_button }
 };
 
 static const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);

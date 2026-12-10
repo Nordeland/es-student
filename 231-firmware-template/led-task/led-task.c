@@ -84,3 +84,14 @@ led_state_t led_task_get_state(void)
 {
     return led_state;
 }
+
+void led_task_next_state(void)
+{
+    if (led_state == LED_STATE_OFF) {
+        led_task_set_state(LED_STATE_ON);
+    } else if (led_state == LED_STATE_ON) {
+        led_task_set_state(LED_STATE_BLINK);
+    } else {
+        led_task_set_state(LED_STATE_OFF);
+    }
+}
