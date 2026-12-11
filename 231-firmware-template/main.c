@@ -1,12 +1,11 @@
-#include <stdio.h>
-#include "pico/stdlib.h"
-#include "api.h"
+#include "api/api.h"
 #include <stdio-text-protocol/stdio-text-protocol.h>
-#include "led-task.h"
-#include "button-task.h"
-#include "pi-task.h"
+#include "led-task/led-task.h"
+#include "button-task/button-task.h"
+#include "pi-task/pi-task.h"
 #include <profiling/profiling.h>
 #include <logging/log.h>
+#include <platform/platform.h>
 #include "firmware.h"
 
 typedef enum {
@@ -19,9 +18,10 @@ typedef enum {
 
 int main()
 {
-    stdio_init_all();
+    platform_init();
+
     led_task_init();
-    button_task_init();
+    button_task_init(led_task_next_state);
     stdio_text_protocol_init();
 
     profiling_stopwatch_init(STOPWATCH_LOOP, "loop");

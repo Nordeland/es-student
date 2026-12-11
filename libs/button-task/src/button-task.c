@@ -1,11 +1,8 @@
-#include "button-task.h"
-#include "led-task.h"
-#include "pico/stdlib.h"
-#include "hardware/gpio.h"
-#include "led-task.h"
+#include <button-task/button-task.h>
+#include <platform/platform.h>
 #include <systime/systime.h>
+#include <stddef.h>
 
-#define BUTTON_PIN 15
 #define DEBOUNCE_US 20000
 
 typedef enum {
@@ -18,20 +15,18 @@ typedef enum {
 static button_state_t state = BTN_RELEASED;
 static uint64_t last_change_us = 0;
 static uint32_t press_count = 0;
+static button_task_callback_t press_callback = NULL;
 
-void button_task_init(void)
+void button_task_init(button_task_callback_t on_press)
 {
-    gpio_init(BUTTON_PIN);
-    gpio_set_dir(BUTTON_PIN, GPIO_IN);
-    gpio_pull_up(BUTTON_PIN);
     state = BTN_RELEASED;
     press_count = 0;
+    press_callback = on_press;
 }
 
 void button_task_handle(void)
 {
-    
-    bool pin_pressed = (gpio_get(BUTTON_PIN) == 0);
+    bool pin_pressed = platform_button_get();
     uint64_t now_us = systime_us();
 
     switch (state)
@@ -45,11 +40,13 @@ void button_task_handle(void)
 
         case BTN_PRESS_WAIT:
             if (!pin_pressed) {
-                state = BTN_RELEASED;
+                state = BTN_RELEASED; 
             } else if (now_us - last_change_us >= DEBOUNCE_US) {
                 state = BTN_PRESSED;
                 press_count++;
-                led_task_next_state();
+                if (press_callback != NULL) {
+                    press_callback();
+                }
             }
             break;
 
@@ -72,7 +69,6 @@ void button_task_handle(void)
 
 bool button_task_is_pressed(void)
 {
-
     return (state == BTN_PRESSED || state == BTN_RELEASE_WAIT);
 }
 

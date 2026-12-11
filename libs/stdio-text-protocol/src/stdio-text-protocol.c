@@ -11,6 +11,7 @@ static command_t cmd;
 void stdio_text_protocol_init(void)
 {
     length = 0;
+    cmd.truncated = false;
 }
 
 const command_t *stdio_text_protocol_handle(void)
@@ -24,7 +25,9 @@ const command_t *stdio_text_protocol_handle(void)
         {
             length--;
             printf("\b \b");
-            cmd.truncated = false;
+            if (length == 0) {
+                cmd.truncated = false;
+            }
         }
         return NULL;
     }
@@ -39,11 +42,9 @@ const command_t *stdio_text_protocol_handle(void)
         
         if (current_len == 0) return NULL;
 
-      
         cmd.name = NULL;
         cmd.argc = 0;
-        cmd.truncated = false;
-        
+
         int i = 0;
         bool in_word = false;
 
@@ -61,7 +62,6 @@ const command_t *stdio_text_protocol_handle(void)
                     in_word = true;
                     if (cmd.name == NULL)
                     {
-                        
                         cmd.name = &buffer[i];
                     }
                     else
@@ -83,6 +83,10 @@ const command_t *stdio_text_protocol_handle(void)
 
         if (cmd.name == NULL) return NULL;
         return &cmd;
+    }
+
+    if (length == 0) {
+        cmd.truncated = false; 
     }
 
     if (length < STDIO_TEXT_PROTOCOL_MAX_LINE)
