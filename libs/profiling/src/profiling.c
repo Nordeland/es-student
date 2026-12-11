@@ -40,10 +40,17 @@ void profiling_stop(uint32_t id)
 bool profiling_get(uint32_t id, profiling_result_t *result) 
 {
     if (id >= STOPWATCH_COUNT || stopwatches[id].name == NULL) return false;
+    
     result->name = stopwatches[id].name;
     result->count = stopwatches[id].count;
     result->max_us = stopwatches[id].max_us;
-    result->mean_us = (stopwatches[id].count > 0) ? (stopwatches[id].total_us / stopwatches[id].count) : 0;
+    
+    if (stopwatches[id].count > 0) {
+        result->mean_us = (float)stopwatches[id].total_us / stopwatches[id].count;
+    } else {
+        result->mean_us = 0.0f;
+    }
+    
     return true;
 }
 

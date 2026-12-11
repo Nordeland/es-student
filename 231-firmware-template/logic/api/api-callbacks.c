@@ -64,8 +64,8 @@ static void cmd_profiling(const command_t *command)
     {
         if (profiling_get(i, &res)) 
         {
-            printf("%-10s count %-8u mean %u us  max %u us\n", 
-                   res.name, (unsigned)res.count, (unsigned)res.mean_us, (unsigned)res.max_us);
+            printf("%-10s count %-8u mean %.2f us  max %u us\n", 
+                   res.name, (unsigned)res.count, res.mean_us, (unsigned)res.max_us);
         }
     }
     #else
