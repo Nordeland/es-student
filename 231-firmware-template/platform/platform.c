@@ -27,7 +27,7 @@ bool platform_led_get(void)
     return gpio_get(LED_PIN);
 }
 
-bool platform_button_get(void)
+bool platform_button_read(void)
 {
     return (gpio_get(BUTTON_PIN) == 0);
 }

@@ -26,7 +26,7 @@ void button_task_init(button_task_callback_t on_press)
 
 void button_task_handle(void)
 {
-    bool pin_pressed = platform_button_get();
+    bool pin_pressed = platform_button_read();
     uint64_t now_us = systime_us();
 
     switch (state)
