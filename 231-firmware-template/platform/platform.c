@@ -1,4 +1,4 @@
-#include <platform/platform.h>
+#include "platform.h"
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
 
@@ -29,5 +29,5 @@ bool platform_led_get(void)
 
 bool platform_button_get(void)
 {
-    return (gpio_get(BUTTON_PIN) == 0); // Нажата = 0
+    return (gpio_get(BUTTON_PIN) == 0);
 }

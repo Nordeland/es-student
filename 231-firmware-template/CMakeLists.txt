@@ -7,26 +7,34 @@ project(231_firmware_template)
 pico_sdk_init()
 
 add_compile_options(-Wall)
+
 add_subdirectory(../libs ${CMAKE_BINARY_DIR}/libs)
 
-target_include_directories(api PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+add_library(platform STATIC platform/platform.c)
+target_include_directories(platform PUBLIC platform)
+target_link_libraries(platform PRIVATE pico_stdlib)
+
+add_library(logic STATIC
+    logic/api/api.c
+    logic/api/api-callbacks.c
+    logic/led-task/led-task.c
+    logic/button-task/button-task.c
+    logic/pi-task/pi-task.c
+)
+target_include_directories(logic PUBLIC logic ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(logic PUBLIC stdio_text_protocol)
+target_link_libraries(logic PRIVATE platform systime profiling device logging)
 
 add_executable(${PROJECT_NAME} main.c)
-
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(${PROJECT_NAME}
     pico_stdlib
     platform
-    api
-    led_task
-    button_task
-    pi_task
-    profiling
-    stdio_text_protocol
-    logging
-    device
-    systime
+    logic
+	profiling
+	logging
+	stdio_text_protocol
 )
 
 target_compile_definitions(profiling PUBLIC PROFILING_ENABLED=1)
