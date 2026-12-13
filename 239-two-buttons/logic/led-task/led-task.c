@@ -83,3 +83,8 @@ void led_task_next_period(void)
         last_toggle_us = systime_us() - ((uint64_t)period_ms * 1000 / 2);
     }
 }
+
+void led_task_blink(void)
+{
+    led_task_set_state(LED_STATE_BLINK);
+}

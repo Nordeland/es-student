@@ -17,3 +17,4 @@ uint32_t led_task_get_period_ms(void);
 led_state_t led_task_get_state(void);
 void led_task_next_state(void);
 void led_task_next_period(void);
+void led_task_blink(void);

@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #define DEBOUNCE_US 20000
+#define LONG_PRESS_US 1000000
 #define NUM_BUTTONS 2
 
 typedef enum {
@@ -17,17 +18,22 @@ typedef struct {
     uint64_t last_change_us;
     uint32_t press_count;
     button_task_callback_t press_callback;
+    button_task_callback_t long_press_callback;
+    uint64_t press_start_us;
+    bool long_press_reported;
 } button_context_t;
 
 static button_context_t buttons[NUM_BUTTONS];
 
-void button_task_init(platform_button_t button, button_task_callback_t on_press)
+void button_task_init(platform_button_t button, button_task_callback_t on_press, button_task_callback_t on_long_press)
 {
     if (button >= NUM_BUTTONS) return;
     buttons[button].state = BTN_RELEASED;
     buttons[button].last_change_us = 0;
     buttons[button].press_count = 0;
     buttons[button].press_callback = on_press;
+    buttons[button].long_press_callback = on_long_press;
+    buttons[button].long_press_reported = false;
 }
 
 void button_task_handle(void)
@@ -54,13 +60,25 @@ void button_task_handle(void)
                 } else if (now_us - btn->last_change_us >= DEBOUNCE_US) {
                     btn->state = BTN_PRESSED;
                     btn->press_count++;
-                    if (btn->press_callback != NULL) {
-                        btn->press_callback();
+                    btn->press_start_us = now_us;
+                    btn->long_press_reported = false;
+                    
+                   
+                    if (btn->long_press_callback == NULL) {
+                        if (btn->press_callback != NULL) btn->press_callback();
                     }
                 }
                 break;
 
             case BTN_PRESSED:
+                
+                if (btn->long_press_callback != NULL && !btn->long_press_reported) {
+                    if (now_us - btn->press_start_us >= LONG_PRESS_US) {
+                        btn->long_press_callback();
+                        btn->long_press_reported = true;
+                    }
+                }
+                
                 if (!pin_pressed) {
                     btn->last_change_us = now_us;
                     btn->state = BTN_RELEASE_WAIT;
@@ -72,6 +90,11 @@ void button_task_handle(void)
                     btn->state = BTN_PRESSED; 
                 } else if (now_us - btn->last_change_us >= DEBOUNCE_US) {
                     btn->state = BTN_RELEASED;
+                    
+                    
+                    if (btn->long_press_callback != NULL && !btn->long_press_reported) {
+                        if (btn->press_callback != NULL) btn->press_callback();
+                    }
                 }
                 break;
         }
