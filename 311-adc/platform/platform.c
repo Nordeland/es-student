@@ -11,6 +11,9 @@
 #define ADC_CHANNEL 0
 
 
+#define ADC_TEMP_CHANNEL 4
+
+
 #define ADC_VREF_V 3.3f
 #define ADC_LEVELS 4096
 
@@ -26,6 +29,7 @@ void platform_init(void)
     gpio_pull_up(BUTTON_PIN);
 
     adc_init();
+    adc_set_temp_sensor_enabled(true);
     adc_gpio_init(ADC_PIN);
 }
 
@@ -44,9 +48,19 @@ bool platform_button_read(void)
     return (gpio_get(BUTTON_PIN) == 0);
 }
 
-
 float platform_voltage_read(void)
 {
     adc_select_input(ADC_CHANNEL);
     return adc_read() * ADC_VREF_V / ADC_LEVELS;
+}
+
+float platform_temp_read(void)
+{
+   
+    adc_select_input(ADC_TEMP_CHANNEL); 
+    uint16_t raw = adc_read();
+    
+    float voltage = raw * ADC_VREF_V / ADC_LEVELS;
+    
+    return 27.0f - (voltage - 0.706f) / 0.001721f;
 }

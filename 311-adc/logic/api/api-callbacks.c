@@ -42,6 +42,12 @@ static void cmd_get_voltage(const command_t *command)
     printf("voltage: %.3f V\n", voltage);
 }
 
+static void cmd_get_temp(const command_t *command) 
+{
+    float temp = platform_temp_read();
+    printf("temp: %.1f C\n", temp);
+}
+
 static void cmd_info(const command_t *command) 
 {
     device_info_t info;
@@ -190,7 +196,8 @@ const api_command_t api_commands[] = {
     { "button", "button state and presses", cmd_button },
     { "pi_start", "start pi calculation: pi_start [terms]", cmd_pi_start },
     { "pi", "pi calculation result", cmd_pi },
-    { "get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage } // <--- ДОБАВЛЕНО СЮДА
+    { "get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage },
+    { "get_temp", "chip temperature, degrees Celsius", cmd_get_temp }
 };
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
