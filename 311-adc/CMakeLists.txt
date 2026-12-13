@@ -20,6 +20,7 @@ add_library(logic STATIC
     logic/led-task/led-task.c
     logic/button-task/button-task.c
     logic/pi-task/pi-task.c
+	logic/telemetry-task/telemetry-task.c
 )
 target_include_directories(logic PUBLIC logic ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(logic PUBLIC stdio_text_protocol)

@@ -1,3 +1,4 @@
+#include <api/api.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -11,6 +12,8 @@
 #include "api-commands.h"
 #include "firmware.h"
 #include "platform/platform.h"
+#include <telemetry-task/telemetry-task.h>
+
 
 static bool parse_u32(const char *text, uint32_t *value)
 {
@@ -34,6 +37,44 @@ static void print_led_state(void)
     else if (state == LED_STATE_BLINK) state_str = "blink";
 
     printf("led: %s, period %u ms\n", state_str, (unsigned)led_task_get_period_ms());
+}
+
+void api_print_telemetry(uint64_t time_us, float voltage, float temp) 
+{
+    printf("tm: %llu %.3f %.1f\n", (unsigned long long)time_us, voltage, temp);
+}
+
+static void cmd_tm_start(const command_t *command) 
+{
+    uint32_t period_ms = 100; // По умолчанию
+    if (command->argc > 1) 
+    {
+        printf("error: usage tm_start [<period_ms>]\n");
+        return;
+    }
+    if (command->argc == 1) 
+    {
+        if (!parse_u32(command->argv[0], &period_ms)) 
+        {
+            printf("error: usage tm_start [<period_ms>]\n");
+            return;
+        }
+    }
+    
+    if (telemetry_task_start(period_ms)) 
+    {
+        printf("telemetry: started, period %u ms\n", (unsigned)period_ms);
+    } 
+    else 
+    {
+        printf("error: period_ms must be at least 10\n");
+    }
+}
+
+static void cmd_tm_stop(const command_t *command) 
+{
+    telemetry_task_stop();
+    printf("telemetry: stopped\n");
 }
 
 static void cmd_get_voltage(const command_t *command) 
@@ -197,7 +238,9 @@ const api_command_t api_commands[] = {
     { "pi_start", "start pi calculation: pi_start [terms]", cmd_pi_start },
     { "pi", "pi calculation result", cmd_pi },
     { "get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage },
-    { "get_temp", "chip temperature, degrees Celsius", cmd_get_temp }
+    { "get_temp", "chip temperature, degrees Celsius", cmd_get_temp },
+        { "tm_start", "start telemetry: tm_start [<period_ms>]", cmd_tm_start },
+    { "tm_stop", "stop telemetry", cmd_tm_stop }
 };
 
 const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
