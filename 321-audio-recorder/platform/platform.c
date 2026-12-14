@@ -6,6 +6,8 @@
 #include "hardware/adc.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
+#include "hardware/pwm.h"
+#include "hardware/clocks.h"
 
 #define LED_PIN 25
 #define BUTTON_PIN 15
@@ -15,6 +17,9 @@
 #define ADC_TEMP_CHANNEL 4
 
 #define RC_CHARGE_PIN 22
+
+#define TONE_PIN 20
+#define TONE_COUNT_HZ 1000000
 
 #define ADC_VREF_V 3.3f
 #define ADC_LEVELS 4096
@@ -261,7 +266,7 @@ bool platform_dma_capture_start(uint32_t count)
     }
 
     adc_fifo_setup(true, true, 1, false, false);
-    adc_set_clkdiv(
+        adc_set_clkdiv(
         48000000.0f / (float)PLATFORM_SAMPLE_RATE_HZ - 1.0f
     );
 
@@ -334,7 +339,7 @@ bool platform_stream_start(void)
 
     adc_fifo_setup(true, true, 1, false, false);
     adc_set_clkdiv(
-        48000000.0f / (float)PLATFORM_SAMPLE_RATE_HZ - 1.0f
+       48000000.0f / (float)PLATFORM_SAMPLE_RATE_HZ - 1.0f
     );
 
     dma_hw->ints1 = 1u << stream_dma_chan;
@@ -409,6 +414,35 @@ void platform_write(const uint8_t *data, uint32_t len)
     stdio_put_string((const char *)data, (int)len, false, false);
 }
 
+bool platform_tone_set(uint32_t freq_hz)
+{
+    if (freq_hz == 0) {
+        pwm_set_gpio_level(TONE_PIN, 0);
+        return true;
+    }
+
+    if (freq_hz < 20 || freq_hz > 20000) {
+        return false;
+    }
+
+    uint32_t period_us = 1000000u / freq_hz;
+    if (period_us < 2u) {
+        period_us = 2u;
+    }
+
+    uint32_t wrap = period_us - 1u;
+    uint32_t level = period_us / 2u;
+
+    uint slice = pwm_gpio_to_slice_num(TONE_PIN);
+    uint chan = pwm_gpio_to_channel(TONE_PIN);
+
+    pwm_set_wrap(slice, wrap);
+    pwm_set_chan_level(slice, chan, level);
+    pwm_set_enabled(slice, true);
+
+    return true;
+}
+
 void platform_init(void)
 {
     stdio_init_all();
@@ -427,6 +461,20 @@ void platform_init(void)
     adc_init();
     adc_set_temp_sensor_enabled(true);
     adc_gpio_init(ADC_PIN);
+
+    gpio_set_function(TONE_PIN, GPIO_FUNC_PWM);
+
+    uint tone_slice = pwm_gpio_to_slice_num(TONE_PIN);
+    pwm_config tone_cfg = pwm_get_default_config();
+
+    pwm_config_set_clkdiv(
+        &tone_cfg,
+        (float)clock_get_hz(clk_sys) / (float)TONE_COUNT_HZ
+    );
+    pwm_config_set_wrap(&tone_cfg, 65535);
+
+    pwm_init(tone_slice, &tone_cfg, true);
+    pwm_set_gpio_level(TONE_PIN, 0);
 }
 
 void platform_led_set(bool on)

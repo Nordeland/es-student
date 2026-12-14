@@ -44,3 +44,5 @@ bool platform_stream_get_ready(const uint16_t **samples, uint32_t *count);
 uint32_t platform_stream_overruns(void);
 
 void platform_write(const uint8_t *data, uint32_t len);
+
+bool platform_tone_set(uint32_t freq_hz);

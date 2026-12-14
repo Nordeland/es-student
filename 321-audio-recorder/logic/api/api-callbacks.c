@@ -195,7 +195,7 @@ void api_send_frame(
     uint32_t frame_no,
     uint32_t bits)
 {
-    uint8_t frame[6 + STREAM_FRAME_SAMPLES * 2];
+    static uint8_t frame[6 + STREAM_FRAME_SAMPLES * 2];
 
     frame[0] = (uint8_t)(STREAM_SYNC_WORD & 0xFF);
     frame[1] = (uint8_t)((STREAM_SYNC_WORD >> 8) & 0xFF);
@@ -352,6 +352,28 @@ static void cmd_get_temp(const command_t *command)
     }
 
     printf("temp: %.1f C\n", platform_temp_read());
+}
+
+static void cmd_generate_tone(const command_t *command)
+{
+    uint32_t freq_hz;
+
+    if (command->argc != 1 ||
+        !parse_u32(command->argv[0], &freq_hz)) {
+        printf("error: usage generate_tone <Hz>\n");
+        return;
+    }
+
+    if (!platform_tone_set(freq_hz)) {
+        printf("error: Hz must be 0 or 20..20000\n");
+        return;
+    }
+
+    if (freq_hz == 0) {
+        printf("tone: off\n");
+    } else {
+        printf("tone: %u Hz\n", (unsigned)freq_hz);
+    }
 }
 
 static void cmd_info(const command_t *command)
@@ -533,6 +555,7 @@ const api_command_t api_commands[] = {
     { "cap_start", "capture samples: cap_start <N> <period_us>", cmd_cap_start },
     { "cap_dump", "dump captured samples", cmd_cap_dump },
     { "dma_cap", "dma capture block: dma_cap <N>", cmd_dma_cap },
+    { "generate_tone", "generate tone on GP20: generate_tone <Hz>", cmd_generate_tone },
     { "stream_start", "start audio stream: stream_start [8|16]", cmd_stream_start },
     { "stream_stop", "stop audio stream", cmd_stream_stop }
 };

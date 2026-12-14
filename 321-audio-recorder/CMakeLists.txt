@@ -17,6 +17,7 @@ target_link_libraries(platform PRIVATE
     hardware_adc
     hardware_dma
     hardware_irq
+    hardware_pwm
 )
 
 add_library(logic STATIC
