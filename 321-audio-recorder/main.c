@@ -22,7 +22,7 @@ typedef enum {
     STOPWATCH_STREAM
 } stopwatch_id_t;
 
-int main()
+int main(void)
 {
     platform_init();
 
@@ -44,8 +44,7 @@ int main()
 
     LOG_INF("%s %s\n", FIRMWARE_NAME, FIRMWARE_VERSION);
 
-    while (1)
-    {
+    while (1) {
         profiling_start(STOPWATCH_LOOP);
 
         profiling_start(STOPWATCH_LED);
@@ -74,12 +73,15 @@ int main()
 
         profiling_start(STOPWATCH_COMMAND);
         const command_t *command = stdio_text_protocol_handle();
-        if (command != NULL)
-        {
+        if (command != NULL) {
             api_handle(command);
         }
         profiling_stop(STOPWATCH_COMMAND);
 
         profiling_stop(STOPWATCH_LOOP);
+
+       
+        platform_watchdog_update();
     }
 }
+

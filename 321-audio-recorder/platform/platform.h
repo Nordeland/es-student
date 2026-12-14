@@ -1,3 +1,6 @@
+
+    
+  
 #pragma once
 
 #include <stdbool.h>
@@ -46,3 +49,9 @@ uint32_t platform_stream_overruns(void);
 void platform_write(const uint8_t *data, uint32_t len);
 
 bool platform_tone_set(uint32_t freq_hz);
+
+bool platform_watchdog_enable(uint32_t timeout_ms);
+void platform_watchdog_update(void);
+bool platform_reset_was_watchdog(void);
+uint32_t platform_watchdog_restarts(void);
+

@@ -8,6 +8,7 @@
 #include "hardware/irq.h"
 #include "hardware/pwm.h"
 #include "hardware/clocks.h"
+#include "hardware/watchdog.h"
 
 #define LED_PIN 25
 #define BUTTON_PIN 15
@@ -59,6 +60,12 @@ static volatile int stream_write_idx = 0;
 static volatile int stream_ready_idx = -1;
 static volatile uint32_t stream_overruns = 0;
 static volatile bool stream_running = false;
+
+#define PLATFORM_WATCHDOG_MAX_MS 8388u
+
+static bool reset_was_watchdog;
+static uint32_t watchdog_restart_count;
+static bool watchdog_is_enabled;
 
 static bool on_blink(repeating_timer_t *timer)
 {
@@ -443,8 +450,52 @@ bool platform_tone_set(uint32_t freq_hz)
     return true;
 }
 
+bool platform_watchdog_enable(uint32_t timeout_ms)
+{
+    if (timeout_ms < 1u || timeout_ms > PLATFORM_WATCHDOG_MAX_MS) {
+        return false;
+    }
+
+    watchdog_enable(timeout_ms, false);
+    watchdog_is_enabled = true;
+    return true;
+}
+
+void platform_watchdog_update(void)
+{
+    if (watchdog_is_enabled) {
+        watchdog_update();
+    }
+}
+
+bool platform_reset_was_watchdog(void)
+{
+    return reset_was_watchdog;
+}
+
+uint32_t platform_watchdog_restarts(void)
+{
+    return watchdog_restart_count;
+}
+
 void platform_init(void)
 {
+    // The watchdog scratch registers survive a watchdog reset, but are cleared
+    // by a power-on reset. Scratch register 4 is reserved by the Pico SDK.
+    reset_was_watchdog = watchdog_caused_reboot();
+
+    if (reset_was_watchdog) {
+        watchdog_restart_count = watchdog_hw->scratch[0];
+        if (watchdog_restart_count != UINT32_MAX) {
+            watchdog_restart_count++;
+        }
+    } else {
+        watchdog_restart_count = 0;
+    }
+
+    watchdog_hw->scratch[0] = watchdog_restart_count;
+    watchdog_is_enabled = false;
+
     stdio_init_all();
 
     gpio_init(LED_PIN);
