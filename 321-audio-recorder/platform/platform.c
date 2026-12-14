@@ -210,7 +210,7 @@ bool platform_dma_capture_start(uint32_t count)
     }
 
     adc_fifo_setup(true, true, 1, false, false);
-    adc_set_clkdiv((48000000.0f / ((float)PLATFORM_SAMPLE_RATE_HZ * 96.0f)) - 1.0f);
+    adc_set_clkdiv(48000000.0f / (float)PLATFORM_SAMPLE_RATE_HZ - 1.0f);
 
     dma_hw->ints0 = 1u << dma_chan;
     dma_channel_set_irq0_enabled(dma_chan, true);

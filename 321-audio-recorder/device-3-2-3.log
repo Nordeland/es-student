@@ -3,7 +3,7 @@
 устройство: 2e8a:000a
 серийный номер: E66540F0A36E1D21
 порт: COM9
-начало: 2026-12-14T21:45:37
+начало: 2026-12-14T21:54:50
    0.000 --> 
    0.500 --> help
    0.500 <-- help
@@ -31,34 +31,34 @@
    0.562 <-- cap_dump         dump captured samples
    0.562 <-- dma_cap          dma capture block: dma_cap <N>
    1.500 --> info
-   1.562 <-- info
-   1.562 <-- name: es-recorder
-   1.562 <-- version: 1.0.0
-   1.562 <-- project: 321-audio-recorder
-   1.562 <-- repo: https://github.com/Nordeland/es-student
-   1.562 <-- board: pico
-   1.562 <-- serial: E66540F0A36E1D21
-   1.562 <-- chip: manufacturer 0x927, part 0x0002, revision 2
-   1.562 <-- sdk: 2.3.0
+   1.578 <-- info
+   1.578 <-- name: es-recorder
+   1.578 <-- version: 1.0.0
+   1.578 <-- project: 321-audio-recorder
+   1.578 <-- repo: https://github.com/Nordeland/es-student
+   1.578 <-- board: pico
+   1.578 <-- serial: E66540F0A36E1D21
+   1.578 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+   1.578 <-- sdk: 2.3.0
    2.500 --> dma_cap 1000
    2.562 <-- dma_cap 1000
-   2.562 <-- dma_cap: 1000 samples in 2133 us, expected 22675 us, min 712 max 962 mean 948.0
+   2.562 <-- dma_cap: 1000 samples in 22667 us, expected 22675 us, min 649 max 966 mean 945.3
    3.000 --> dma_cap 4410
    3.062 <-- dma_cap 4410
-   3.062 <-- dma_cap: 4410 samples in 9375 us, expected 100000 us, min 701 max 963 mean 949.4
+   3.125 <-- dma_cap: 4410 samples in 99991 us, expected 100000 us, min 628 max 968 mean 947.4
    3.515 --> dma_cap 8192
    3.578 <-- dma_cap 8192
-   3.578 <-- dma_cap: 8192 samples in 17413 us, expected 185759 us, min 644 max 964 mean 949.8
+   3.765 <-- dma_cap: 8192 samples in 185753 us, expected 185759 us, min 621 max 989 mean 947.8
    4.015 --> uptime
    4.078 <-- uptime
-   4.078 <-- uptime: 22567 ms
+   4.078 <-- uptime: 29430 ms
    4.515 --> dma_cap 0
    4.578 <-- dma_cap 0
    4.578 <-- error: N must be 1..8192
    5.015 --> dma_cap 9000
    5.078 <-- dma_cap 9000
    5.078 <-- error: N must be 1..8192
-   5.531 --> dma_cap
-   5.593 <-- dma_cap
-   5.593 <-- error: usage dma_cap <N>
+   5.515 --> dma_cap
+   5.578 <-- dma_cap
+   5.578 <-- error: usage dma_cap <N>
 итог: отправлено кадров 10, принято строк 47
