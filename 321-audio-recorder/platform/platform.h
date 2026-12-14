@@ -5,6 +5,8 @@
 
 #define PLATFORM_SAMPLE_RATE_HZ 44100
 #define PLATFORM_BLOCK_MAX 8192
+#define PLATFORM_CAPTURE_MAX 2000
+#define STREAM_FRAME_SAMPLES 512
 
 void platform_init(void);
 void platform_led_set(bool on);
@@ -19,7 +21,6 @@ uint32_t platform_blink_stop(void);
 
 bool platform_adc_busy(void);
 
-#define PLATFORM_CAPTURE_MAX 2000
 bool platform_capture_start(uint32_t count, uint32_t period_us);
 bool platform_capture_done(void);
 
@@ -36,3 +37,10 @@ void platform_capture_get(platform_capture_t *capture);
 
 bool platform_dma_capture_start(uint32_t count);
 bool platform_dma_capture_get(const uint16_t **samples, uint32_t *count, uint32_t *time_us);
+
+bool platform_stream_start(void);
+void platform_stream_stop(void);
+bool platform_stream_get_ready(const uint16_t **samples, uint32_t *count);
+uint32_t platform_stream_overruns(void);
+
+void platform_write(const uint8_t *data, uint32_t len);

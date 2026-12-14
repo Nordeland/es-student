@@ -11,8 +11,11 @@
 #include <pi-task/pi-task.h>
 #include <telemetry-task/telemetry-task.h>
 #include <block-task/block-task.h>
+#include <stream-task/stream-task.h>
 #include "firmware.h"
 #include "platform/platform.h"
+
+#define STREAM_BLINK_PERIOD_MS 250
 
 static bool parse_u32(const char *text, uint32_t *value)
 {
@@ -22,7 +25,9 @@ static bool parse_u32(const char *text, uint32_t *value)
     errno = 0;
     unsigned long number = strtoul(text, &end, 10);
 
-    if (*end != '\0' || errno == ERANGE || number > UINT32_MAX) return false;
+    if (*end != '\0' || errno == ERANGE || number > UINT32_MAX) {
+        return false;
+    }
 
     *value = (uint32_t)number;
     return true;
@@ -32,16 +37,21 @@ static void print_led_state(void)
 {
     led_state_t state = led_task_get_state();
     const char *state_str = "off";
+
     if (state == LED_STATE_ON) state_str = "on";
     else if (state == LED_STATE_BLINK) state_str = "blink";
 
-    printf("led: %s, period %u ms\n", state_str, (unsigned)led_task_get_period_ms());
+    printf("led: %s, period %u ms\n",
+           state_str,
+           (unsigned)led_task_get_period_ms());
 }
 
 static void cmd_timer_blink_start(const command_t *command)
 {
     uint32_t period_ms;
-    if (command->argc != 1 || !parse_u32(command->argv[0], &period_ms)) {
+
+    if (command->argc != 1 ||
+        !parse_u32(command->argv[0], &period_ms)) {
         printf("error: usage timer_blink_start <period_ms>\n");
         return;
     }
@@ -52,7 +62,8 @@ static void cmd_timer_blink_start(const command_t *command)
     }
 
     led_task_set_state(LED_STATE_OFF);
-    printf("timer_blink: started, period %u ms\n", (unsigned)period_ms);
+    printf("timer_blink: started, period %u ms\n",
+           (unsigned)period_ms);
 }
 
 static void cmd_timer_blink_stop(const command_t *command)
@@ -74,7 +85,9 @@ static void cmd_cap_start(const command_t *command)
         return;
     }
 
-    if (count == 0 || count > PLATFORM_CAPTURE_MAX || period_us < 10) {
+    if (count == 0 ||
+        count > PLATFORM_CAPTURE_MAX ||
+        period_us < 10) {
         printf("error: N must be 1..2000, period_us at least 10\n");
         return;
     }
@@ -89,12 +102,15 @@ static void cmd_cap_start(const command_t *command)
         return;
     }
 
-    printf("capture: started, %u samples, period %u us\n", (unsigned)count, (unsigned)period_us);
+    printf("capture: started, %u samples, period %u us\n",
+           (unsigned)count,
+           (unsigned)period_us);
 }
 
 static void cmd_cap_dump(const command_t *command)
 {
     (void)command;
+
     if (!platform_capture_done()) {
         printf("error: no capture\n");
         return;
@@ -104,8 +120,10 @@ static void cmd_cap_dump(const command_t *command)
     platform_capture_get(&cap);
 
     printf("capture: %u samples, period %u us, interval %u..%u us, handler %.1f %%\n",
-           (unsigned)cap.count, (unsigned)cap.period_us,
-           (unsigned)cap.min_interval_us, (unsigned)cap.max_interval_us,
+           (unsigned)cap.count,
+           (unsigned)cap.period_us,
+           (unsigned)cap.min_interval_us,
+           (unsigned)cap.max_interval_us,
            cap.handler_percent);
 
     for (uint32_t i = 0; i < cap.count; i++) {
@@ -119,7 +137,10 @@ static void cmd_cap_dump(const command_t *command)
     }
 }
 
-static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time_us)
+static void print_dma_cap(
+    const uint16_t *samples,
+    uint32_t count,
+    uint32_t time_us)
 {
     uint16_t min_val = samples[0];
     uint16_t max_val = samples[0];
@@ -131,18 +152,26 @@ static void print_dma_cap(const uint16_t *samples, uint32_t count, uint32_t time
         sum += samples[i];
     }
 
-    uint64_t expected_us = (uint64_t)count * 1000000ULL / PLATFORM_SAMPLE_RATE_HZ;
+    uint64_t expected_us =
+        (uint64_t)count * 1000000ULL / PLATFORM_SAMPLE_RATE_HZ;
     float mean = (float)sum / (float)count;
 
-    printf("dma_cap: %u samples in %u us, expected %llu us, min %u max %u mean %.1f\n",
-           (unsigned)count, (unsigned)time_us, (unsigned long long)expected_us,
-           (unsigned)min_val, (unsigned)max_val, mean);
+    printf("dma_cap: %u samples in %u us, expected %llu us, "
+           "min %u max %u mean %.1f\n",
+           (unsigned)count,
+           (unsigned)time_us,
+           (unsigned long long)expected_us,
+           (unsigned)min_val,
+           (unsigned)max_val,
+           mean);
 }
 
 static void cmd_dma_cap(const command_t *command)
 {
     uint32_t count;
-    if (command->argc != 1 || !parse_u32(command->argv[0], &count)) {
+
+    if (command->argc != 1 ||
+        !parse_u32(command->argv[0], &count)) {
         printf("error: usage dma_cap <N>\n");
         return;
     }
@@ -152,15 +181,103 @@ static void cmd_dma_cap(const command_t *command)
         return;
     }
 
-    if (telemetry_task_is_running() || platform_adc_busy() || !block_task_start(count, print_dma_cap)) {
+    if (telemetry_task_is_running() ||
+        platform_adc_busy() ||
+        !block_task_start(count, print_dma_cap)) {
         printf("error: adc busy\n");
         return;
     }
 }
 
+void api_send_frame(
+    const uint16_t *samples,
+    uint32_t count,
+    uint32_t frame_no,
+    uint32_t bits)
+{
+    uint8_t frame[6 + STREAM_FRAME_SAMPLES * 2];
+
+    frame[0] = 0xA5;
+    frame[1] = 0x5A;
+    frame[2] = (uint8_t)(frame_no & 0xFF);
+    frame[3] = (uint8_t)((frame_no >> 8) & 0xFF);
+    frame[4] = (uint8_t)(count & 0xFF);
+    frame[5] = (uint8_t)((count >> 8) & 0xFF);
+
+    uint32_t pos = 6;
+
+    if (bits == 16) {
+        for (uint32_t i = 0; i < count; i++) {
+            frame[pos++] = (uint8_t)(samples[i] & 0xFF);
+            frame[pos++] = (uint8_t)((samples[i] >> 8) & 0xFF);
+        }
+    } else {
+        for (uint32_t i = 0; i < count; i++) {
+            frame[pos++] = (uint8_t)(samples[i] >> 4);
+        }
+    }
+
+    platform_write(frame, pos);
+}
+
+static void cmd_stream_start(const command_t *command)
+{
+    uint32_t bits = 16;
+
+    if (command->argc > 1) {
+        printf("error: usage stream_start [8|16]\n");
+        return;
+    }
+
+    if (command->argc == 1) {
+        if (!parse_u32(command->argv[0], &bits) ||
+            (bits != 8 && bits != 16)) {
+            printf("error: usage stream_start [8|16]\n");
+            return;
+        }
+    }
+
+    if (telemetry_task_is_running() ||
+        platform_adc_busy() ||
+        stream_task_is_running()) {
+        printf("error: adc busy\n");
+        return;
+    }
+
+    if (!stream_task_start(bits)) {
+        printf("error: adc busy\n");
+        return;
+    }
+
+    led_task_set_state(LED_STATE_OFF);
+    platform_blink_start(STREAM_BLINK_PERIOD_MS);
+
+    printf("stream: started, %u Hz, %u bit\n",
+           (unsigned)PLATFORM_SAMPLE_RATE_HZ,
+           (unsigned)bits);
+}
+
+static void cmd_stream_stop(const command_t *command)
+{
+    (void)command;
+
+    if (stream_task_is_running()) {
+        stream_task_stop();
+        platform_blink_stop();
+    }
+
+    printf("stream: stopped, %u frames, %u samples, %u overruns\n",
+           (unsigned)stream_task_frames(),
+           (unsigned)stream_task_samples(),
+           (unsigned)stream_task_overruns());
+}
+
 void api_print_telemetry(uint64_t time_us, float voltage, float temp)
 {
-    printf("tm: %llu %.3f %.1f\n", (unsigned long long)time_us, voltage, temp);
+    printf("tm: %llu %.3f %.1f\n",
+           (unsigned long long)time_us,
+           voltage,
+           temp);
 }
 
 static void cmd_tm_start(const command_t *command)
@@ -171,10 +288,12 @@ static void cmd_tm_start(const command_t *command)
     }
 
     uint32_t period_ms = 100;
+
     if (command->argc > 1) {
         printf("error: usage tm_start [<period_ms>]\n");
         return;
     }
+
     if (command->argc == 1) {
         if (!parse_u32(command->argv[0], &period_ms)) {
             printf("error: usage tm_start [<period_ms>]\n");
@@ -183,7 +302,8 @@ static void cmd_tm_start(const command_t *command)
     }
 
     if (telemetry_task_start(period_ms)) {
-        printf("telemetry: started, period %u ms\n", (unsigned)period_ms);
+        printf("telemetry: started, period %u ms\n",
+               (unsigned)period_ms);
     } else {
         printf("error: period_ms must be at least 10\n");
     }
@@ -213,28 +333,31 @@ static void cmd_charge_off(const command_t *command)
 static void cmd_get_voltage(const command_t *command)
 {
     (void)command;
+
     if (platform_adc_busy()) {
         printf("error: adc busy\n");
         return;
     }
-    float voltage = platform_voltage_read();
-    printf("voltage: %.3f V\n", voltage);
+
+    printf("voltage: %.3f V\n", platform_voltage_read());
 }
 
 static void cmd_get_temp(const command_t *command)
 {
     (void)command;
+
     if (platform_adc_busy()) {
         printf("error: adc busy\n");
         return;
     }
-    float temp = platform_temp_read();
-    printf("temp: %.1f C\n", temp);
+
+    printf("temp: %.1f C\n", platform_temp_read());
 }
 
 static void cmd_info(const command_t *command)
 {
     (void)command;
+
     device_info_t info;
     device_get_info(&info);
 
@@ -245,30 +368,38 @@ static void cmd_info(const command_t *command)
     printf("board: %s\n", info.board);
     printf("serial: %s\n", info.serial);
     printf("chip: manufacturer 0x%03x, part 0x%04x, revision %u\n",
-           (unsigned)info.manufacturer, (unsigned)info.part, (unsigned)info.revision);
+           (unsigned)info.manufacturer,
+           (unsigned)info.part,
+           (unsigned)info.revision);
     printf("sdk: %s\n", info.sdk_version);
 }
 
 static void cmd_uptime(const command_t *command)
 {
     (void)command;
-    printf("uptime: %llu ms\n", (unsigned long long)systime_ms());
+    printf("uptime: %llu ms\n",
+           (unsigned long long)systime_ms());
 }
 
 static void cmd_profiling(const command_t *command)
 {
     (void)command;
-    #if PROFILING_ENABLED
+
+#if PROFILING_ENABLED
     profiling_result_t res;
+
     for (uint32_t i = 0; i < STOPWATCH_COUNT; i++) {
         if (profiling_get(i, &res)) {
             printf("%-10s count %-8u mean %.2f us  max %u us\n",
-                   res.name, (unsigned)res.count, res.mean_us, (unsigned)res.max_us);
+                   res.name,
+                   (unsigned)res.count,
+                   res.mean_us,
+                   (unsigned)res.max_us);
         }
     }
-    #else
+#else
     printf("profiling is disabled in this build\n");
-    #endif
+#endif
 }
 
 static void cmd_profiling_reset(const command_t *command)
@@ -302,37 +433,49 @@ static void cmd_led_blink(const command_t *command)
 static void cmd_led_period(const command_t *command)
 {
     uint32_t period_ms;
-    if (command->argc != 1 || !parse_u32(command->argv[0], &period_ms)) {
+
+    if (command->argc != 1 ||
+        !parse_u32(command->argv[0], &period_ms)) {
         printf("error: usage led_period <period_ms>\n");
         return;
     }
+
     if (!led_task_set_period_ms(period_ms)) {
         printf("error: period_ms must be greater than 0\n");
         return;
     }
+
     print_led_state();
 }
 
 static void cmd_button(const command_t *command)
 {
     (void)command;
-    const char *state_str = button_task_is_pressed() ? "pressed" : "released";
-    printf("button: %s, presses %u\n", state_str, (unsigned)button_task_get_press_count());
+
+    const char *state_str =
+        button_task_is_pressed() ? "pressed" : "released";
+
+    printf("button: %s, presses %u\n",
+           state_str,
+           (unsigned)button_task_get_press_count());
 }
 
 static void cmd_pi_start(const command_t *command)
 {
     uint32_t terms = 1000000;
+
     if (command->argc > 1) {
         printf("error: usage pi_start [terms]\n");
         return;
     }
+
     if (command->argc == 1) {
         if (!parse_u32(command->argv[0], &terms)) {
             printf("error: usage pi_start [terms]\n");
             return;
         }
     }
+
     if (terms == 0) {
         printf("error: terms must be greater than 0\n");
         return;
@@ -348,7 +491,9 @@ static void cmd_pi_start(const command_t *command)
 static void cmd_pi(const command_t *command)
 {
     (void)command;
+
     pi_state_t state = pi_task_get_state();
+
     if (state == PI_STATE_NOT_STARTED) {
         printf("pi: not started\n");
     } else if (state == PI_STATE_CALCULATING) {
@@ -356,8 +501,12 @@ static void cmd_pi(const command_t *command)
     } else {
         double val;
         uint64_t time_ms;
+
         pi_task_get_result(&val, &time_ms);
-        printf("pi: %.9f in %llu ms\n", val, (unsigned long long)time_ms);
+
+        printf("pi: %.9f in %llu ms\n",
+               val,
+               (unsigned long long)time_ms);
     }
 }
 
@@ -383,7 +532,10 @@ const api_command_t api_commands[] = {
     { "timer_blink_stop", "stop timer blink, number of toggles", cmd_timer_blink_stop },
     { "cap_start", "capture samples: cap_start <N> <period_us>", cmd_cap_start },
     { "cap_dump", "dump captured samples", cmd_cap_dump },
-    { "dma_cap", "dma capture block: dma_cap <N>", cmd_dma_cap }
+    { "dma_cap", "dma capture block: dma_cap <N>", cmd_dma_cap },
+    { "stream_start", "start audio stream: stream_start [8|16]", cmd_stream_start },
+    { "stream_stop", "stop audio stream", cmd_stream_stop }
 };
 
-const uint32_t api_command_count = sizeof(api_commands) / sizeof(api_commands[0]);
+const uint32_t api_command_count =
+    sizeof(api_commands) / sizeof(api_commands[0]);
