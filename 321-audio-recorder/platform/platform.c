@@ -547,6 +547,10 @@ float platform_voltage_read(void)
     adc_select_input(ADC_CHANNEL);
     return adc_read() * ADC_VREF_V / ADC_LEVELS;
 }
+float platform_adc_volts(uint16_t code)
+{
+    return code * ADC_VREF_V / ADC_LEVELS;
+}
 
 float platform_temp_read(void)
 {

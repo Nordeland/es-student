@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <errno.h>
+#include <math.h>
 #include <device/device.h>
 #include <profiling/profiling.h>
 #include <systime/systime.h>
@@ -16,6 +17,44 @@
 #include "platform/platform.h"
 
 #define STREAM_BLINK_PERIOD_MS 250
+
+#define MIC_DEFAULT_WINDOW_MS 100
+#define MIC_BIAS_SAMPLES 4410
+#define MIC_MAX_WINDOW_MS ((uint64_t)PLATFORM_BLOCK_MAX * 1000ULL / PLATFORM_SAMPLE_RATE_HZ)
+
+static bool parse_u64(const char *text, uint64_t *value);
+static bool start_block(uint32_t count, block_callback_t callback);
+static void print_mic_level(const uint16_t *samples, uint32_t count, uint32_t time_us);
+
+
+
+static void cmd_mic_level(const command_t *command)
+{
+    uint64_t window_ms = MIC_DEFAULT_WINDOW_MS;
+
+    if (command->argc > 1) {
+        printf("error: usage mic_level [<ms>]\n");
+        return;
+    }
+
+    if (command->argc == 1) {
+        if (!parse_u64(command->argv[0], &window_ms)) {
+            printf("error: usage mic_level [<ms>]\n");
+            return;
+        }
+    }
+
+    if (window_ms == 0 || window_ms > MIC_MAX_WINDOW_MS) {
+        printf("error: ms must be 1..185\n");
+        return;
+    }
+
+    uint64_t count64 = window_ms * PLATFORM_SAMPLE_RATE_HZ / 1000ULL;
+
+    if (!start_block((uint32_t)count64, print_mic_level)) {
+        printf("error: adc busy\n");
+    }
+}
 
 static bool parse_u32(const char *text, uint32_t *value)
 {
@@ -31,6 +70,77 @@ static bool parse_u32(const char *text, uint32_t *value)
 
     *value = (uint32_t)number;
     return true;
+}
+
+static bool parse_u64(const char *text, uint64_t *value)
+{
+    if (!isdigit((unsigned char)text[0])) return false;
+
+    char *end;
+    errno = 0;
+    unsigned long long number = strtoull(text, &end, 10);
+
+    if (*end != '\0') return false;
+
+    *value = (uint64_t)number;
+    return true;
+}
+
+static void print_mic_bias(
+    const uint16_t *samples,
+    uint32_t count,
+    uint32_t time_us)
+{
+    (void)time_us;
+    uint64_t sum = 0;
+
+    for (uint32_t i = 0; i < count; i++) {
+        sum += samples[i];
+    }
+
+    float mean_code = (float)sum / (float)count;
+    printf("mic: bias %.3f V\n", platform_adc_volts((uint16_t)mean_code));
+}
+
+static void print_mic_level(
+    const uint16_t *samples,
+    uint32_t count,
+    uint32_t time_us)
+{
+    (void)time_us;
+
+    uint64_t sum = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        sum += samples[i];
+    }
+    float mean_code = (float)sum / (float)count;
+
+    const float code_to_mv = 3.3f * 1000.0f / 4096.0f;
+
+    float sum_sq = 0.0f;
+    float peak_mv = 0.0f;
+
+    for (uint32_t i = 0; i < count; i++) {
+        float delta_mv = ((float)samples[i] - mean_code) * code_to_mv;
+        sum_sq += delta_mv * delta_mv;
+        float abs_mv = delta_mv < 0.0f ? -delta_mv : delta_mv;
+        if (abs_mv > peak_mv) peak_mv = abs_mv;
+    }
+
+    float rms_mv = sqrtf(sum_sq / (float)count);
+    uint32_t window_ms = (uint32_t)((uint64_t)count * 1000ULL / PLATFORM_SAMPLE_RATE_HZ);
+
+    printf("mic: level %.1f mV rms, peak %.1f mV, %u ms\n",
+           rms_mv, peak_mv, (unsigned)window_ms);
+}
+
+static void cmd_mic_bias(const command_t *command)
+{
+    (void)command;
+
+    if (!start_block(MIC_BIAS_SAMPLES, print_mic_bias)) {
+        printf("error: adc busy\n");
+    }
 }
 
 static void print_led_state(void)
@@ -166,6 +276,14 @@ static void print_dma_cap(
            mean);
 }
 
+static bool start_block(uint32_t count, block_callback_t callback)
+{
+    if (telemetry_task_is_running() || platform_adc_busy()) {
+        return false;
+    }
+    return block_task_start(count, callback);
+}
+
 static void cmd_dma_cap(const command_t *command)
 {
     uint32_t count;
@@ -181,9 +299,7 @@ static void cmd_dma_cap(const command_t *command)
         return;
     }
 
-    if (telemetry_task_is_running() ||
-        platform_adc_busy() ||
-        !block_task_start(count, print_dma_cap)) {
+    if (!start_block(count, print_dma_cap)) {
         printf("error: adc busy\n");
         return;
     }
@@ -599,7 +715,9 @@ const api_command_t api_commands[] = {
     { "stream_stop", "stop audio stream", cmd_stream_stop },
     { "reset_reason", "reason of last reset", cmd_reset_reason },
     { "wdt_enable", "enable watchdog: wdt_enable <timeout_ms>", cmd_wdt_enable },
-    { "hang", "stop superloop", cmd_hang }
+    { "hang", "stop superloop", cmd_hang },
+    { "mic_bias", "measure microphone bias", cmd_mic_bias },
+    { "mic_level", "measure microphone level: mic_level [<ms>]", cmd_mic_level }
 };
 
 const uint32_t api_command_count =
