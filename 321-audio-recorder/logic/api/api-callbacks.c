@@ -244,17 +244,17 @@ static void cmd_stream_start(const command_t *command)
         return;
     }
 
-    if (!stream_task_start(bits)) {
-        printf("error: adc busy\n");
-        return;
-    }
-
     led_task_set_state(LED_STATE_OFF);
     platform_blink_start(STREAM_BLINK_PERIOD_MS);
 
     printf("stream: started, %u Hz, %u bit\n",
            (unsigned)PLATFORM_SAMPLE_RATE_HZ,
            (unsigned)bits);
+
+    if (!stream_task_start(bits)) {
+        printf("error: adc busy\n");
+        return;
+    }
 }
 
 static void cmd_stream_stop(const command_t *command)

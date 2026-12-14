@@ -170,8 +170,7 @@ bool platform_capture_start(uint32_t count, uint32_t period_us)
     capture_handler_us = 0;
     adc_user = ADC_CAPTURE;
 
-    if (!add_repeating_timer_us(
-            -(int64_t)period_us, on_capture, NULL, &capture_timer)) {
+        if (!add_repeating_timer_us(-(int64_t)period_us, on_capture, NULL, &capture_timer)) {
         adc_user = ADC_FREE;
         return false;
     }
