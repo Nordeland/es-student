@@ -3,83 +3,83 @@
 устройство: 2e8a:000a
 серийный номер: E66540F0A36E1D21
 порт: COM9
-начало: 2026-12-15T00:51:46
+начало: 2026-12-15T01:07:45
    0.000 --> 
-   0.500 --> help
-   0.500 <-- help
-   0.500 <-- help             list of commands
-   0.500 <-- info             device passport
-   0.500 <-- uptime           time since reset
-   0.500 <-- profiling        superloop profiling
-   0.500 <-- profiling_reset  reset profiling
-   0.500 <-- led_enable       turn led on
-   0.500 <-- led_disable      turn led off
-   0.500 <-- led_blink        make led blink
-   0.500 <-- led_period       set led period: led_period <ms>
-   0.500 <-- button           button state and presses
-   0.500 <-- pi_start         start pi calculation: pi_start [terms]
-   0.500 <-- pi               pi calculation result
-   0.500 <-- get_voltage      voltage on GP26, ADC input 0
-   0.500 <-- get_temp         chip temperature, degrees Celsius
-   0.500 <-- tm_start         start telemetry: tm_start [<period_ms>]
-   0.500 <-- tm_stop          stop telemetry
-   0.500 <-- charge_on        turn on RC charge
-   0.500 <-- charge_off       turn off RC charge
-   0.500 <-- timer_blink_start blink led by timer: timer_blink_start <period_ms>
-   0.500 <-- timer_blink_stop stop timer blink, number of toggles
-   0.500 <-- cap_start        capture samples: cap_start <N> <period_us>
-   0.500 <-- cap_dump         dump captured samples
-   0.500 <-- dma_cap          dma capture block: dma_cap <N>
-   0.500 <-- generate_tone    generate tone on GP20: generate_tone <Hz>
-   0.500 <-- stream_start     start audio stream: stream_start [8|16]
-   0.500 <-- stream_stop      stop audio stream
-   0.500 <-- reset_reason     reason of last reset
-   0.500 <-- wdt_enable       enable watchdog: wdt_enable <timeout_ms>
-   0.563 <-- hang             stop superloop
-   1.500 --> info
-   1.563 <-- info
-   1.563 <-- name: es-recorder
-   1.563 <-- version: 1.0.0
-   1.563 <-- project: 321-audio-recorder
-   1.563 <-- repo: https://github.com/Nordeland/es-student
-   1.563 <-- board: pico
-   1.563 <-- serial: E66540F0A36E1D21
-   1.563 <-- chip: manufacturer 0x927, part 0x0002, revision 2
-   1.563 <-- sdk: 2.3.0
-   2.500 --> reset_reason
-   2.563 <-- reset_reason
-   2.563 <-- reset: watchdog, restarts 1
-   3.000 --> wdt_enable 9000
-   3.063 <-- wdt_enable 9000
-   3.063 <-- error: timeout_ms must be 1..8388
-   3.500 --> wdt_enable 2000
-   3.563 <-- wdt_enable 2000
-   3.563 <-- wdt: enabled, timeout 2000 ms
-   4.000 --> uptime
-   4.063 <-- uptime
-   4.063 <-- uptime: 114159 ms
-   7.016 --> uptime
-   7.078 <-- uptime
-   7.078 <-- uptime: 117172 ms
-   7.516 --> hang
-   7.578 <-- hang
-   7.578 <-- hang: superloop stopped
-   8.516 --- ждём перезапуска платы
-  10.500 --- плата снова на связи
-  10.500 --> reset_reason
-  10.563 <-- reset_reason
-  10.563 <-- reset: watchdog, restarts 2
-  11.000 --> uptime
-  11.063 <-- uptime
-  11.063 <-- uptime: 1459 ms
-  11.500 --> info
-  11.563 <-- info
-  11.563 <-- name: es-recorder
-  11.563 <-- version: 1.0.0
-  11.563 <-- project: 321-audio-recorder
-  11.563 <-- repo: https://github.com/Nordeland/es-student
-  11.563 <-- board: pico
-  11.563 <-- serial: E66540F0A36E1D21
-  11.563 <-- chip: manufacturer 0x927, part 0x0002, revision 2
-  11.563 <-- sdk: 2.3.0
+   0.547 --> help
+   0.547 <-- help
+   0.547 <-- help             list of commands
+   0.547 <-- info             device passport
+   0.547 <-- uptime           time since reset
+   0.547 <-- profiling        superloop profiling
+   0.547 <-- profiling_reset  reset profiling
+   0.547 <-- led_enable       turn led on
+   0.547 <-- led_disable      turn led off
+   0.547 <-- led_blink        make led blink
+   0.547 <-- led_period       set led period: led_period <ms>
+   0.547 <-- button           button state and presses
+   0.547 <-- pi_start         start pi calculation: pi_start [terms]
+   0.547 <-- pi               pi calculation result
+   0.562 <-- get_voltage      voltage on GP26, ADC input 0
+   0.562 <-- get_temp         chip temperature, degrees Celsius
+   0.562 <-- tm_start         start telemetry: tm_start [<period_ms>]
+   0.562 <-- tm_stop          stop telemetry
+   0.562 <-- charge_on        turn on RC charge
+   0.562 <-- charge_off       turn off RC charge
+   0.562 <-- timer_blink_start blink led by timer: timer_blink_start <period_ms>
+   0.562 <-- timer_blink_stop stop timer blink, number of toggles
+   0.562 <-- cap_start        capture samples: cap_start <N> <period_us>
+   0.562 <-- cap_dump         dump captured samples
+   0.562 <-- dma_cap          dma capture block: dma_cap <N>
+   0.562 <-- generate_tone    generate tone on GP20: generate_tone <Hz>
+   0.562 <-- stream_start     start audio stream: stream_start [8|16]
+   0.562 <-- stream_stop      stop audio stream
+   0.562 <-- reset_reason     reason of last reset
+   0.562 <-- wdt_enable       enable watchdog: wdt_enable <timeout_ms>
+   0.609 <-- hang             stop superloop
+   1.562 --> info
+   1.625 <-- info
+   1.625 <-- name: es-recorder
+   1.625 <-- version: 1.0.0
+   1.625 <-- project: 321-audio-recorder
+   1.625 <-- repo: https://github.com/Nordeland/es-student
+   1.625 <-- board: pico
+   1.625 <-- serial: E66540F0A36E1D21
+   1.625 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+   1.625 <-- sdk: 2.3.0
+   2.562 --> reset_reason
+   2.609 <-- reset_reason
+   2.609 <-- reset: watchdog, restarts 1
+   3.109 --> wdt_enable 9000
+   3.172 <-- wdt_enable 9000
+   3.172 <-- error: timeout_ms must be 1..8388
+   3.609 --> wdt_enable 2000
+   3.672 <-- wdt_enable 2000
+   3.672 <-- wdt: enabled, timeout 2000 ms
+   4.109 --> uptime
+   4.172 <-- uptime
+   4.172 <-- uptime: 59380 ms
+   7.125 --> uptime
+   7.172 <-- uptime
+   7.172 <-- uptime: 62382 ms
+   7.672 --> hang
+   7.734 <-- hang
+   7.734 <-- hang: superloop stopped
+   8.672 --- ждём перезапуска платы
+  10.672 --- плата снова на связи
+  10.672 --> reset_reason
+  10.719 <-- reset_reason
+  10.719 <-- reset: watchdog, restarts 2
+  11.219 --> uptime
+  11.281 <-- uptime
+  11.281 <-- uptime: 1517 ms
+  11.719 --> info
+  11.781 <-- info
+  11.781 <-- name: es-recorder
+  11.781 <-- version: 1.0.0
+  11.781 <-- project: 321-audio-recorder
+  11.781 <-- repo: https://github.com/Nordeland/es-student
+  11.781 <-- board: pico
+  11.781 <-- serial: E66540F0A36E1D21
+  11.781 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+  11.781 <-- sdk: 2.3.0
 итог: отправлено кадров 12, принято строк 64

@@ -480,9 +480,8 @@ uint32_t platform_watchdog_restarts(void)
 
 void platform_init(void)
 {
-    // The watchdog scratch registers survive a watchdog reset, but are cleared
-    // by a power-on reset. Scratch register 4 is reserved by the Pico SDK.
-    reset_was_watchdog = watchdog_caused_reboot();
+    
+   reset_was_watchdog = watchdog_caused_reboot() || watchdog_enable_caused_reboot();
 
     if (reset_was_watchdog) {
         watchdog_restart_count = watchdog_hw->scratch[0];
