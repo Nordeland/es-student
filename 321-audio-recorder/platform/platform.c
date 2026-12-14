@@ -237,6 +237,7 @@ bool platform_dma_capture_start(uint32_t count)
     channel_config_set_write_increment(&cfg, true);
     channel_config_set_dreq(&cfg, DREQ_ADC);
     channel_config_set_irq_quiet(&cfg, false);
+    channel_config_set_chain_to(&cfg, dma_chan);
 
     dma_channel_configure(
         dma_chan,
@@ -311,6 +312,7 @@ bool platform_stream_start(void)
     channel_config_set_write_increment(&cfg, true);
     channel_config_set_dreq(&cfg, DREQ_ADC);
     channel_config_set_irq_quiet(&cfg, false);
+    channel_config_set_chain_to(&cfg, stream_dma_chan);
 
     dma_channel_configure(
         stream_dma_chan,
@@ -357,6 +359,11 @@ void platform_stream_stop(void)
     adc_user = ADC_FREE;
 
     adc_run(false);
+
+    dma_channel_config cfg = dma_channel_get_default_config(stream_dma_chan);
+    channel_config_set_chain_to(&cfg, stream_dma_chan);
+    dma_channel_set_config(stream_dma_chan, &cfg, false);
+
     dma_channel_abort(stream_dma_chan);
     dma_channel_set_irq1_enabled(stream_dma_chan, false);
     dma_hw->ints1 = 1u << stream_dma_chan;
@@ -394,9 +401,7 @@ uint32_t platform_stream_overruns(void)
 
 void platform_write(const uint8_t *data, uint32_t len)
 {
-    for (uint32_t i = 0; i < len; i++) {
-        putchar_raw(data[i]);
-    }
+    stdio_put_string((const char *)data, (int)len, false, false);
 }
 
 void platform_init(void)

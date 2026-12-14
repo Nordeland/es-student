@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define STREAM_SYNC_WORD 0x5aa5
+
 typedef void (*stream_frame_callback_t)(
     const uint16_t *samples,
     uint32_t count,

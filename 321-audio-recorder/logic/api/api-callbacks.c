@@ -197,8 +197,8 @@ void api_send_frame(
 {
     uint8_t frame[6 + STREAM_FRAME_SAMPLES * 2];
 
-    frame[0] = 0xA5;
-    frame[1] = 0x5A;
+    frame[0] = (uint8_t)(STREAM_SYNC_WORD & 0xFF);
+    frame[1] = (uint8_t)((STREAM_SYNC_WORD >> 8) & 0xFF);
     frame[2] = (uint8_t)(frame_no & 0xFF);
     frame[3] = (uint8_t)((frame_no >> 8) & 0xFF);
     frame[4] = (uint8_t)(count & 0xFF);
