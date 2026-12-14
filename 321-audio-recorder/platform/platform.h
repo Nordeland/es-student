@@ -3,6 +3,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define PLATFORM_SAMPLE_RATE_HZ 44100
+#define PLATFORM_BLOCK_MAX 8192
+
 void platform_init(void);
 void platform_led_set(bool on);
 bool platform_led_get(void);
@@ -30,3 +33,6 @@ typedef struct {
 } platform_capture_t;
 
 void platform_capture_get(platform_capture_t *capture);
+
+bool platform_dma_capture_start(uint32_t count);
+bool platform_dma_capture_get(const uint16_t **samples, uint32_t *count, uint32_t *time_us);

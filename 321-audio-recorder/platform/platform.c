@@ -3,6 +3,8 @@
 #include "pico/time.h"
 #include "hardware/gpio.h"
 #include "hardware/adc.h"
+#include "hardware/dma.h"
+#include "hardware/irq.h"
 
 #define LED_PIN 25
 #define BUTTON_PIN 15
@@ -25,6 +27,7 @@ static volatile uint32_t blink_toggles;
 typedef enum {
     ADC_FREE,
     ADC_CAPTURE,
+    ADC_DMA_CAPTURE,
 } adc_user_t;
 
 static volatile adc_user_t adc_user;
@@ -36,6 +39,13 @@ static volatile uint32_t capture_count;
 static volatile uint32_t capture_period_us;
 static volatile uint32_t capture_index;
 static volatile uint32_t capture_handler_us;
+
+static uint16_t dma_buffer[PLATFORM_BLOCK_MAX];
+static int dma_chan = -1;
+static volatile uint32_t dma_count = 0;
+static volatile uint32_t dma_start_us = 0;
+static volatile uint32_t dma_end_us = 0;
+static volatile bool dma_done = false;
 
 static bool on_blink(repeating_timer_t *timer)
 {
@@ -63,6 +73,23 @@ static bool on_capture(repeating_timer_t *timer)
 
     adc_user = ADC_FREE;
     return false;
+}
+
+static void dma_irq_handler(void)
+{
+    dma_hw->ints0 = 1u << dma_chan;
+
+    dma_end_us = time_us_32();
+    adc_run(false);
+    adc_set_clkdiv(0.0f);
+    adc_fifo_setup(false, false, 0, false, false);
+
+    while (!adc_fifo_is_empty()) {
+        (void)adc_fifo_get();
+    }
+
+    dma_done = true;
+    adc_user = ADC_FREE;
 }
 
 bool platform_blink_start(uint32_t period_ms)
@@ -153,6 +180,62 @@ void platform_capture_get(platform_capture_t *capture)
         capture->max_interval_us = 0;
         capture->handler_percent = 0.0f;
     }
+}
+
+bool platform_dma_capture_start(uint32_t count)
+{
+    if (adc_user != ADC_FREE || count == 0 || count > PLATFORM_BLOCK_MAX) {
+        return false;
+    }
+
+    if (dma_chan < 0) {
+        dma_chan = dma_claim_unused_channel(true);
+    }
+
+    // Перенастраиваем канал каждый раз: это сбрасывает и write-адрес, и счётчик
+    dma_channel_config cfg = dma_channel_get_default_config(dma_chan);
+    channel_config_set_transfer_data_size(&cfg, DMA_SIZE_16);
+    channel_config_set_read_increment(&cfg, false);
+    channel_config_set_write_increment(&cfg, true);
+    channel_config_set_dreq(&cfg, DREQ_ADC);
+    channel_config_set_irq_quiet(&cfg, false);
+    dma_channel_configure(dma_chan, &cfg, dma_buffer, &adc_hw->fifo, count, false);
+
+    dma_count = count;
+    dma_done = false;
+
+    adc_select_input(ADC_CHANNEL);
+    while (!adc_fifo_is_empty()) {
+        (void)adc_fifo_get();
+    }
+
+    adc_fifo_setup(true, true, 1, false, false);
+    adc_set_clkdiv((48000000.0f / ((float)PLATFORM_SAMPLE_RATE_HZ * 96.0f)) - 1.0f);
+
+    dma_hw->ints0 = 1u << dma_chan;
+    dma_channel_set_irq0_enabled(dma_chan, true);
+    irq_set_exclusive_handler(DMA_IRQ_0, dma_irq_handler);
+    irq_set_enabled(DMA_IRQ_0, true);
+
+    dma_start_us = time_us_32();
+    adc_user = ADC_DMA_CAPTURE;
+
+    dma_channel_start(dma_chan);
+    adc_run(true);
+
+    return true;
+}
+
+bool platform_dma_capture_get(const uint16_t **samples, uint32_t *count, uint32_t *time_us)
+{
+    if (!dma_done) {
+        return false;
+    }
+
+    *samples = dma_buffer;
+    *count = dma_count;
+    *time_us = dma_end_us - dma_start_us;
+    return true;
 }
 
 void platform_init(void)
