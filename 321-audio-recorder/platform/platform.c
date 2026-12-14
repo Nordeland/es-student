@@ -103,7 +103,11 @@ static void dma_irq_handler(void)
 
 static void stream_dma_irq_handler(void)
 {
-    dma_hw->ints1 = 1u << stream_dma_chan;
+    if (!stream_running) {
+        return;
+    }
+
+    dma_channel_acknowledge_irq1(stream_dma_chan);
 
     int done = stream_write_idx;
 
@@ -170,7 +174,7 @@ bool platform_capture_start(uint32_t count, uint32_t period_us)
     capture_handler_us = 0;
     adc_user = ADC_CAPTURE;
 
-        if (!add_repeating_timer_us(-(int64_t)period_us, on_capture, NULL, &capture_timer)) {
+    if (!add_repeating_timer_us(-(int64_t)period_us, on_capture, NULL, &capture_timer)) {
         adc_user = ADC_FREE;
         return false;
     }
@@ -354,6 +358,9 @@ void platform_stream_stop(void)
         return;
     }
 
+    irq_set_enabled(DMA_IRQ_1, false);
+    dma_channel_set_irq1_enabled(stream_dma_chan, false);
+
     stream_running = false;
     adc_user = ADC_FREE;
 
@@ -364,7 +371,6 @@ void platform_stream_stop(void)
     dma_channel_set_config(stream_dma_chan, &cfg, false);
 
     dma_channel_abort(stream_dma_chan);
-    dma_channel_set_irq1_enabled(stream_dma_chan, false);
     dma_hw->ints1 = 1u << stream_dma_chan;
 
     while (!adc_fifo_is_empty()) {
