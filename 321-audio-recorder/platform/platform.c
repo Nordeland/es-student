@@ -22,20 +22,52 @@ static bool blink_running;
 static volatile bool blink_on;
 static volatile uint32_t blink_toggles;
 
+typedef enum {
+    ADC_FREE,
+    ADC_CAPTURE,
+} adc_user_t;
+
+static volatile adc_user_t adc_user;
+
+static repeating_timer_t capture_timer;
+static uint16_t capture_samples[PLATFORM_CAPTURE_MAX];
+static uint32_t capture_times[PLATFORM_CAPTURE_MAX];
+static volatile uint32_t capture_count;
+static volatile uint32_t capture_period_us;
+static volatile uint32_t capture_index;
+static volatile uint32_t capture_handler_us;
+
 static bool on_blink(repeating_timer_t *timer)
 {
     (void)timer;
     blink_on = !blink_on;
     gpio_put(LED_PIN, blink_on);
     blink_toggles++;
-
     return true;
+}
+
+static bool on_capture(repeating_timer_t *timer)
+{
+    (void)timer;
+    uint32_t start_us = time_us_32();
+    uint32_t idx = capture_index;
+
+    capture_times[idx] = start_us;
+    capture_samples[idx] = adc_read();
+    capture_index = idx + 1;
+    capture_handler_us += time_us_32() - start_us;
+
+    if (capture_index < capture_count) {
+        return true;
+    }
+
+    adc_user = ADC_FREE;
+    return false;
 }
 
 bool platform_blink_start(uint32_t period_ms)
 {
-    if (period_ms < 10 || period_ms > 60000)
-    {
+    if (period_ms < 10 || period_ms > 60000) {
         return false;
     }
 
@@ -48,8 +80,7 @@ bool platform_blink_start(uint32_t period_ms)
 
 uint32_t platform_blink_stop(void)
 {
-    if (blink_running)
-    {
+    if (blink_running) {
         cancel_repeating_timer(&blink_timer);
         blink_running = false;
     }
@@ -57,6 +88,71 @@ uint32_t platform_blink_stop(void)
     blink_on = false;
     gpio_put(LED_PIN, 0);
     return blink_toggles;
+}
+
+bool platform_adc_busy(void)
+{
+    return adc_user != ADC_FREE;
+}
+
+bool platform_capture_start(uint32_t count, uint32_t period_us)
+{
+    if (adc_user != ADC_FREE || count == 0 || count > PLATFORM_CAPTURE_MAX || period_us == 0) {
+        return false;
+    }
+
+    adc_select_input(ADC_CHANNEL);
+
+    capture_count = count;
+    capture_period_us = period_us;
+    capture_index = 0;
+    capture_handler_us = 0;
+    adc_user = ADC_CAPTURE;
+
+    if (!add_repeating_timer_us(-(int64_t)period_us, on_capture, NULL, &capture_timer)) {
+        adc_user = ADC_FREE;
+        return false;
+    }
+    return true;
+}
+
+bool platform_capture_done(void)
+{
+    return capture_count > 0 && capture_index >= capture_count;
+}
+
+void platform_capture_get(platform_capture_t *capture)
+{
+    uint32_t count = capture_count;
+
+    capture->samples = capture_samples;
+    capture->count = count;
+    capture->period_us = capture_period_us;
+
+    if (count > 1) {
+        uint32_t min_int = UINT32_MAX;
+        uint32_t max_int = 0;
+
+        for (uint32_t i = 1; i < count; i++) {
+            uint32_t dt = capture_times[i] - capture_times[i - 1];
+            if (dt < min_int) min_int = dt;
+            if (dt > max_int) max_int = dt;
+        }
+
+        capture->min_interval_us = min_int;
+        capture->max_interval_us = max_int;
+
+        uint32_t total_us = capture_times[count - 1] - capture_times[0];
+        if (total_us > 0) {
+            capture->handler_percent = (float)capture_handler_us * 100.0f / (float)total_us;
+        } else {
+            capture->handler_percent = 0.0f;
+        }
+    } else {
+        capture->min_interval_us = 0;
+        capture->max_interval_us = 0;
+        capture->handler_percent = 0.0f;
+    }
 }
 
 void platform_init(void)

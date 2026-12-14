@@ -29,6 +29,11 @@ void telemetry_task_stop(void)
     state = IDLE;
 }
 
+bool telemetry_task_is_running(void)
+{
+    return state == RUN;
+}
+
 void telemetry_task_handle(void)
 {
     if (state != RUN || print_callback == NULL) return;
