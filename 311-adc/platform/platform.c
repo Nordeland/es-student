@@ -6,13 +6,12 @@
 #define LED_PIN 25
 #define BUTTON_PIN 15
 
-
 #define ADC_PIN 26
 #define ADC_CHANNEL 0
 
-
 #define ADC_TEMP_CHANNEL 4
 
+#define RC_CHARGE_PIN 22
 
 #define ADC_VREF_V 3.3f
 #define ADC_LEVELS 4096
@@ -20,13 +19,17 @@
 void platform_init(void)
 {
     stdio_init_all();
-    
+
     gpio_init(LED_PIN);
     gpio_set_dir(LED_PIN, GPIO_OUT);
-    
+
     gpio_init(BUTTON_PIN);
     gpio_set_dir(BUTTON_PIN, GPIO_IN);
     gpio_pull_up(BUTTON_PIN);
+
+    gpio_init(RC_CHARGE_PIN);
+    gpio_set_dir(RC_CHARGE_PIN, GPIO_OUT);
+    gpio_put(RC_CHARGE_PIN, false);
 
     adc_init();
     adc_set_temp_sensor_enabled(true);
@@ -56,11 +59,13 @@ float platform_voltage_read(void)
 
 float platform_temp_read(void)
 {
-   
-    adc_select_input(ADC_TEMP_CHANNEL); 
+    adc_select_input(ADC_TEMP_CHANNEL);
     uint16_t raw = adc_read();
-    
     float voltage = raw * ADC_VREF_V / ADC_LEVELS;
-    
     return 27.0f - (voltage - 0.706f) / 0.001721f;
+}
+
+void platform_rc_charge_set(bool on)
+{
+    gpio_put(RC_CHARGE_PIN, on);
 }

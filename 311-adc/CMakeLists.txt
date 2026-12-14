@@ -11,7 +11,7 @@ add_compile_options(-Wall)
 add_subdirectory(../libs ${CMAKE_BINARY_DIR}/libs)
 
 add_library(platform STATIC platform/platform.c)
-target_include_directories(platform PUBLIC platform)
+target_include_directories(platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(platform PRIVATE pico_stdlib hardware_adc)
 
 add_library(logic STATIC
@@ -20,7 +20,7 @@ add_library(logic STATIC
     logic/led-task/led-task.c
     logic/button-task/button-task.c
     logic/pi-task/pi-task.c
-	logic/telemetry-task/telemetry-task.c
+    logic/telemetry-task/telemetry-task.c
 )
 target_include_directories(logic PUBLIC logic ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(logic PUBLIC stdio_text_protocol)
@@ -33,9 +33,9 @@ target_link_libraries(${PROJECT_NAME}
     pico_stdlib
     platform
     logic
-	profiling
-	logging
-	stdio_text_protocol
+    profiling
+    logging
+    stdio_text_protocol
 )
 
 target_compile_definitions(profiling PUBLIC PROFILING_ENABLED=1)

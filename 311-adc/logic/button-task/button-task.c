@@ -1,7 +1,7 @@
-#include <button-task/button-task.h>
-#include <platform/platform.h>
+#include "button-task.h"
 #include <systime/systime.h>
 #include <stddef.h>
+#include <platform/platform.h>
 
 #define DEBOUNCE_US 20000
 
@@ -20,6 +20,7 @@ static button_task_callback_t press_callback = NULL;
 void button_task_init(button_task_callback_t on_press)
 {
     state = BTN_RELEASED;
+    last_change_us = 0;
     press_count = 0;
     press_callback = on_press;
 }
@@ -29,8 +30,7 @@ void button_task_handle(void)
     bool pin_pressed = platform_button_read();
     uint64_t now_us = systime_us();
 
-    switch (state)
-    {
+    switch (state) {
         case BTN_RELEASED:
             if (pin_pressed) {
                 last_change_us = now_us;
@@ -40,7 +40,7 @@ void button_task_handle(void)
 
         case BTN_PRESS_WAIT:
             if (!pin_pressed) {
-                state = BTN_RELEASED; 
+                state = BTN_RELEASED;
             } else if (now_us - last_change_us >= DEBOUNCE_US) {
                 state = BTN_PRESSED;
                 press_count++;
@@ -59,7 +59,7 @@ void button_task_handle(void)
 
         case BTN_RELEASE_WAIT:
             if (pin_pressed) {
-                state = BTN_PRESSED; 
+                state = BTN_PRESSED;
             } else if (now_us - last_change_us >= DEBOUNCE_US) {
                 state = BTN_RELEASED;
             }

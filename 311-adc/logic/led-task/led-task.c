@@ -16,24 +16,21 @@ void led_task_set_state(led_state_t state)
     led_state = state;
     if (state == LED_STATE_OFF) {
         platform_led_set(false);
-    } 
-    else if (state == LED_STATE_ON) {
+    } else if (state == LED_STATE_ON) {
         platform_led_set(true);
-    } 
-    else if (state == LED_STATE_BLINK) {
-        last_toggle_us = systime_us() - ((uint64_t)period_ms * 1000 / 2);
+    } else if (state == LED_STATE_BLINK) {
+        last_toggle_us = systime_us() - ((uint64_t)period_ms * 1000ULL / 2);
     }
 }
 
 void led_task_handle(void)
 {
-    switch (led_state)
-    {
+    switch (led_state) {
         case LED_STATE_OFF:
         case LED_STATE_ON:
             break;
         case LED_STATE_BLINK:
-            if (systime_period_elapsed(&last_toggle_us, (uint64_t)period_ms * 1000 / 2)) {
+            if (systime_period_elapsed(&last_toggle_us, (uint64_t)period_ms * 1000ULL / 2)) {
                 bool current = platform_led_get();
                 platform_led_set(!current);
             }
