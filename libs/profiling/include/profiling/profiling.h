@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define STOPWATCH_COUNT 6
+#define STOPWATCH_COUNT 7
 
 typedef struct {
     const char *name;

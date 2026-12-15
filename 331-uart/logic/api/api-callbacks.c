@@ -11,10 +11,13 @@
 #include <button-task/button-task.h>
 #include <pi-task/pi-task.h>
 #include <edge-task/edge-task.h>
+#include <uart-task/uart-task.h>
 
 #include "api-commands.h"
 #include "firmware.h"
 #include "platform/platform.h"
+
+#define ECHO_MAX 32
 
 static bool parse_u32(const char *text, uint32_t *value)
 {
@@ -24,7 +27,8 @@ static bool parse_u32(const char *text, uint32_t *value)
     errno = 0;
     unsigned long number = strtoul(text, &end, 10);
 
-    if (*end != '\0' || errno == ERANGE || number > UINT32_MAX) {
+    if (*end != '\0' || errno == ERANGE || number > UINT32_MAX)
+    {
         return false;
     }
 
@@ -79,8 +83,10 @@ static void cmd_profiling(const command_t *command)
 #if PROFILING_ENABLED
     profiling_result_t res;
 
-    for (uint32_t i = 0; i < STOPWATCH_COUNT; i++) {
-        if (profiling_get(i, &res)) {
+    for (uint32_t i = 0; i < STOPWATCH_COUNT; i++)
+    {
+        if (profiling_get(i, &res))
+        {
             printf("%-10s count %-8u mean %.2f us  max %u us\n",
                    res.name,
                    (unsigned)res.count,
@@ -126,12 +132,14 @@ static void cmd_led_period(const command_t *command)
     uint32_t period_ms;
 
     if (command->argc != 1 ||
-        !parse_u32(command->argv[0], &period_ms)) {
+        !parse_u32(command->argv[0], &period_ms))
+    {
         printf("error: usage led_period <period_ms>\n");
         return;
     }
 
-    if (!led_task_set_period_ms(period_ms)) {
+    if (!led_task_set_period_ms(period_ms))
+    {
         printf("error: period_ms must be greater than 0\n");
         return;
     }
@@ -155,26 +163,33 @@ static void cmd_pi_start(const command_t *command)
 {
     uint32_t terms = 1000000;
 
-    if (command->argc > 1) {
+    if (command->argc > 1)
+    {
         printf("error: usage pi_start [terms]\n");
         return;
     }
 
-    if (command->argc == 1) {
-        if (!parse_u32(command->argv[0], &terms)) {
+    if (command->argc == 1)
+    {
+        if (!parse_u32(command->argv[0], &terms))
+        {
             printf("error: usage pi_start [terms]\n");
             return;
         }
     }
 
-    if (terms == 0) {
+    if (terms == 0)
+    {
         printf("error: terms must be greater than 0\n");
         return;
     }
 
-    if (pi_task_start(terms)) {
+    if (pi_task_start(terms))
+    {
         printf("pi: started, %u terms\n", (unsigned)terms);
-    } else {
+    }
+    else
+    {
         printf("error: pi is busy\n");
     }
 }
@@ -185,11 +200,16 @@ static void cmd_pi(const command_t *command)
 
     pi_state_t state = pi_task_get_state();
 
-    if (state == PI_STATE_NOT_STARTED) {
+    if (state == PI_STATE_NOT_STARTED)
+    {
         printf("pi: not started\n");
-    } else if (state == PI_STATE_CALCULATING) {
+    }
+    else if (state == PI_STATE_CALCULATING)
+    {
         printf("pi: running\n");
-    } else {
+    }
+    else
+    {
         double val;
         uint64_t time_ms;
 
@@ -210,7 +230,8 @@ static void print_edge(
     const char *mode_str =
         (mode == PLATFORM_LINE_PUSH_PULL) ? "pp" : "od";
 
-    if (!ok) {
+    if (!ok)
+    {
         printf("edge %s: timeout\n", mode_str);
         return;
     }
@@ -223,25 +244,121 @@ static void print_edge(
 
 static void cmd_edge(const command_t *command)
 {
-    if (command->argc != 1) {
+    if (command->argc != 1)
+    {
         printf("error: usage edge pp|od\n");
         return;
     }
 
     platform_line_mode_t mode;
 
-    if (strcmp(command->argv[0], "pp") == 0) {
+    if (strcmp(command->argv[0], "pp") == 0)
+    {
         mode = PLATFORM_LINE_PUSH_PULL;
-    } else if (strcmp(command->argv[0], "od") == 0) {
+    }
+    else if (strcmp(command->argv[0], "od") == 0)
+    {
         mode = PLATFORM_LINE_OPEN_DRAIN;
-    } else {
+    }
+    else
+    {
         printf("error: usage edge pp|od\n");
         return;
     }
 
-    if (!edge_task_start(mode, print_edge)) {
+    if (!edge_task_start(mode, print_edge))
+    {
         printf("error: edge is busy\n");
         return;
+    }
+}
+
+static void print_bytes(const uint8_t *data, size_t size)
+{
+    for (size_t i = 0; i < size; i++)
+    {
+        unsigned char c = data[i];
+        putchar(isprint(c) ? c : '.');
+    }
+}
+
+static void print_errors(uint32_t errors)
+{
+    if (errors == 0)
+    {
+        printf("err: none");
+        return;
+    }
+
+    printf("err:");
+
+    if (errors & PLATFORM_UART_FE) printf(" FE");
+    if (errors & PLATFORM_UART_PE) printf(" PE");
+    if (errors & PLATFORM_UART_BE) printf(" BE");
+    if (errors & PLATFORM_UART_OE) printf(" OE");
+}
+
+static void cmd_loop(const command_t *command)
+{
+    if (command->argc != 1)
+    {
+        printf("error: usage loop internal|pins\n");
+        return;
+    }
+
+    bool internal;
+
+    if (strcmp(command->argv[0], "internal") == 0)
+    {
+        internal = true;
+    }
+    else if (strcmp(command->argv[0], "pins") == 0)
+    {
+        internal = false;
+    }
+    else
+    {
+        printf("error: usage loop internal|pins\n");
+        return;
+    }
+
+    platform_uart_loop_set(internal);
+    printf("loop: %s\n", internal ? "internal" : "pins");
+}
+
+static void print_echo(const uint8_t *data, size_t size, uint32_t errors)
+{
+    printf("rx: ");
+    print_bytes(data, size);
+    printf(" ");
+    print_errors(errors);
+    printf("\n");
+}
+
+static void cmd_echo(const command_t *command)
+{
+    if (command->argc != 1)
+    {
+        printf("error: usage echo <text>\n");
+        return;
+    }
+
+    size_t len = strlen(command->argv[0]);
+
+    if (len > ECHO_MAX)
+    {
+        printf("error: text longer than 32\n");
+        return;
+    }
+
+    if (!uart_task_start(
+            PLATFORM_UART0,
+            PLATFORM_UART0,
+            (const uint8_t *)command->argv[0],
+            len,
+            print_echo))
+    {
+        printf("error: uart is busy\n");
     }
 }
 
@@ -257,7 +374,9 @@ const api_command_t api_commands[] = {
     { "button", "button state and presses", cmd_button },
     { "pi_start", "start pi calculation: pi_start [terms]", cmd_pi_start },
     { "pi", "pi calculation result", cmd_pi },
-    { "edge", "rise and fall of the RC line: edge pp|od", cmd_edge }
+    { "edge", "rise and fall of the RC line: edge pp|od", cmd_edge },
+    { "loop", "UART0 loopback: loop internal|pins", cmd_loop },
+    { "echo", "text through UART0 and back: echo <text>", cmd_echo }
 };
 
 const uint32_t api_command_count =
