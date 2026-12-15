@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define PLATFORM_SAMPLE_RATE_HZ 500000
+#define PLATFORM_BLOCK_MAX 4096
+
 typedef enum {
     PLATFORM_LINE_PUSH_PULL,
     PLATFORM_LINE_OPEN_DRAIN,
@@ -47,3 +50,6 @@ uint32_t platform_uart_baud_set(platform_uart_t uart, uint32_t baud);
 void platform_uart_parity_set(platform_uart_t uart, platform_parity_t parity);
 
 void platform_uart_rx_irq_set(bool on);
+
+bool platform_block_start(uint32_t count);
+bool platform_block_get(const uint16_t **samples, uint32_t *count, uint32_t *time_us);
