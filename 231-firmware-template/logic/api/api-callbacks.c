@@ -35,20 +35,22 @@ static void print_led_state(void)
     printf("led: %s, period %u ms\n", state_str, (unsigned)led_task_get_period_ms());
 }
 
-static void cmd_info(const command_t *command) 
+static void cmd_info(const command_t *command)
 {
+    (void)command;
+
     device_info_t info;
     device_get_info(&info);
-    
+
     printf("name: %s\n", FIRMWARE_NAME);
     printf("version: %s\n", FIRMWARE_VERSION);
     printf("project: %s\n", FIRMWARE_PROJECT);
     printf("repo: %s\n", FIRMWARE_REPO);
     printf("board: %s\n", info.board);
     printf("serial: %s\n", info.serial);
-    printf("chip: manufacturer 0x%03x, part 0x%04x, revision %u\n", 
+    printf("chip: manufacturer 0x%03x, part 0x%04x, revision %u\n",
            (unsigned)info.manufacturer, (unsigned)info.part, (unsigned)info.revision);
-    printf("sdk: %s\n", info.sdk_version);
+    printf("pico-sdk: %s\n", info.sdk_version);
 }
 
 static void cmd_uptime(const command_t *command) 
