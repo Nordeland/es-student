@@ -11,7 +11,7 @@ typedef struct {
 
 static stopwatch_t stopwatches[STOPWATCH_COUNT];
 
-void profiling_stopwatch_init(uint32_t id, const char *name) 
+void profiling_stopwatch_init(uint32_t id, const char *name)
 {
     if (id >= STOPWATCH_COUNT) return;
     stopwatches[id].name = name;
@@ -20,13 +20,14 @@ void profiling_stopwatch_init(uint32_t id, const char *name)
     stopwatches[id].max_us = 0;
 }
 
-void profiling_start(uint32_t id) 
+#if PROFILING_ENABLED
+void profiling_start(uint32_t id)
 {
     if (id >= STOPWATCH_COUNT) return;
     stopwatches[id].start_us = time_us_32();
 }
 
-void profiling_stop(uint32_t id) 
+void profiling_stop(uint32_t id)
 {
     if (id >= STOPWATCH_COUNT) return;
     uint32_t elapsed = time_us_32() - stopwatches[id].start_us;
@@ -36,25 +37,26 @@ void profiling_stop(uint32_t id)
         stopwatches[id].max_us = elapsed;
     }
 }
+#endif
 
-bool profiling_get(uint32_t id, profiling_result_t *result) 
+bool profiling_get(uint32_t id, profiling_result_t *result)
 {
     if (id >= STOPWATCH_COUNT || stopwatches[id].name == NULL) return false;
-    
+
     result->name = stopwatches[id].name;
     result->count = stopwatches[id].count;
     result->max_us = stopwatches[id].max_us;
-    
+
     if (stopwatches[id].count > 0) {
         result->mean_us = (float)stopwatches[id].total_us / stopwatches[id].count;
     } else {
         result->mean_us = 0.0f;
     }
-    
+
     return true;
 }
 
-void profiling_reset(void) 
+void profiling_reset(void)
 {
     for (int i = 0; i < STOPWATCH_COUNT; i++) {
         stopwatches[i].count = 0;

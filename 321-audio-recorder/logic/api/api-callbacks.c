@@ -509,7 +509,7 @@ static void cmd_info(const command_t *command)
            (unsigned)info.manufacturer,
            (unsigned)info.part,
            (unsigned)info.revision);
-    printf("sdk: %s\n", info.sdk_version);
+    printf("pico-sdk: %s\n", info.sdk_version);
 }
 
 static void cmd_uptime(const command_t *command)
